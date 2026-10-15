@@ -1,0 +1,64 @@
+# Repo registry - subrepo pointers for cross-repo context
+#
+# This file documents the repos in the BV workspace.
+# Skills and tools use it to understand which repo to reference
+# when cross-repo context is needed.
+#
+# Paths are relative to ~/Dev/Developer/ unless otherwise noted.
+
+repos:
+  bv-marketing-site:
+    path: bv-marketing-site
+    team: PORTM
+    stack: astro, tailwind-v4
+    products: [all]
+    notes: Static marketing site. 8 languages. Design system in docs/design-system/.
+
+  marsoft-portal:
+    path: marsoft-portal
+    team: MAP
+    stack: react, typescript
+    products: [marsoft]
+    notes: Marsoft Portal frontend. Paper design file has 120+ tokens.
+
+  marsoft-portal-backend:
+    path: marsoft-portal-backend
+    team: MAP
+    stack: python, fastapi
+    products: [marsoft]
+    notes: Marsoft Portal API.
+
+  ivypi-website:
+    path: ivypi-website
+    team: null
+    stack: astro
+    products: [portiq]
+    notes: IvyPi/PortIQ marketing site.
+
+  ivypi-portal:
+    path: ivypi-portal
+    team: null
+    stack: react, typescript
+    products: [portiq]
+    notes: IvyPi/PortIQ application.
+
+  waypoint-skills:
+    path: ../waypoint-skills
+    team: MAX
+    stack: markdown, json, bash
+    products: []
+    notes: Skills, tools, shared conventions. This repo.
+
+  wishstone:
+    path: ../../wishstone
+    team: null
+    stack: null
+    products: []
+    notes: null
+
+  wishstone-base:
+    path: ../../wishstone-base
+    team: null
+    stack: null
+    products: []
+    notes: null

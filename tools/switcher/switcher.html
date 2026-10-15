@@ -1,0 +1,325 @@
+<title>Variant Switcher</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  :root {
+    --bg: #fafafa;
+    --fg: #1a1a1a;
+    --border: rgba(0,0,0,0.12);
+    --surface: #ffffff;
+    --accent: #2563eb;
+    --mismatch: #ef4444;
+    --match: #22c55e;
+    --muted: rgba(0,0,0,0.5);
+    --radius: 12px;
+    --font: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d0f14;
+      --fg: #e5e5e5;
+      --border: rgba(255,255,255,0.12);
+      --surface: #1a1c23;
+      --accent: #60a5fa;
+      --mismatch: #f87171;
+      --match: #4ade80;
+      --muted: rgba(255,255,255,0.5);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d0f14;
+    --fg: #e5e5e5;
+    --border: rgba(255,255,255,0.12);
+    --surface: #1a1c23;
+    --accent: #60a5fa;
+    --mismatch: #f87171;
+    --match: #4ade80;
+    --muted: rgba(255,255,255,0.5);
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 24px;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin: 0 0 8px;
+    letter-spacing: -0.02em;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.875rem;
+    margin: 0 0 24px;
+  }
+
+  .variants {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .variant-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .variant-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .variant-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .variant-badge {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .variant-source {
+    font-weight: 400;
+    color: var(--muted);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .variant-preview {
+    padding: 24px;
+    min-height: 200px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .token-diff {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .token-diff-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .token-row {
+    display: grid;
+    grid-template-columns: 1fr repeat(var(--variant-count, 2), 1fr) auto;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8125rem;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+  }
+
+  .token-row:last-child { border-bottom: none; }
+
+  .token-cell {
+    padding: 8px 12px;
+    border-right: 1px solid var(--border);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .token-cell:last-child { border-right: none; }
+
+  .token-name { font-weight: 600; }
+
+  .token-status {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+  }
+
+  .status-match { color: var(--match); }
+  .status-mismatch { color: var(--mismatch); font-weight: 700; }
+
+  .token-swatch {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  .summary {
+    display: flex;
+    gap: 16px;
+    margin-top: 16px;
+    font-size: 0.875rem;
+  }
+
+  .summary-stat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 64px 24px;
+    color: var(--muted);
+  }
+
+  .empty-state h2 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin: 0 0 8px;
+    color: var(--fg);
+  }
+
+  .empty-state p {
+    margin: 0 0 4px;
+    font-size: 0.875rem;
+    max-width: 480px;
+    margin-inline: auto;
+  }
+
+  .empty-state code {
+    font-size: 0.8125rem;
+    background: var(--border);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+</style>
+
+<h1 id="title">Variant Switcher</h1>
+<p class="subtitle" id="subtitle">Compare design variants side-by-side with token diffs</p>
+
+<div class="variants" id="variants"></div>
+<div class="token-diff" id="token-diff" hidden></div>
+
+<div class="empty-state" id="empty-state">
+  <h2>No variants loaded</h2>
+  <p>This template is filled by design skills. Invoke it from a skill like <code>/design</code> or <code>/prototype</code>, or populate it with <code>window.__SWITCHER_DATA</code>.</p>
+  <p style="margin-top: 16px;">Expected data shape:</p>
+  <p><code>{ variants: [{ name, source, html, tokens }], title? }</code></p>
+</div>
+
+<script>
+(function() {
+  const data = window.__SWITCHER_DATA;
+  if (!data || !data.variants || data.variants.length === 0) return;
+
+  document.getElementById('empty-state').hidden = true;
+
+  if (data.title) document.getElementById('title').textContent = data.title;
+  if (data.subtitle) document.getElementById('subtitle').textContent = data.subtitle;
+
+  const container = document.getElementById('variants');
+  const variants = data.variants;
+
+  variants.forEach((v, i) => {
+    const card = document.createElement('div');
+    card.className = 'variant-card';
+
+    const colors = ['#2563eb', '#8b5cf6', '#ec4899', '#f59e0b'];
+    const color = colors[i % colors.length];
+
+    card.innerHTML = `
+      <div class="variant-header">
+        <span class="variant-label">
+          <span class="variant-badge" style="background:${color}"></span>
+          ${v.name || 'Variant ' + String.fromCharCode(65 + i)}
+        </span>
+        <span class="variant-source">${v.source || ''}</span>
+      </div>
+      <div class="variant-preview" id="preview-${i}"></div>
+    `;
+    container.appendChild(card);
+
+    const preview = card.querySelector('.variant-preview');
+    if (v.tokens && typeof v.tokens === 'object') {
+      Object.entries(v.tokens).forEach(([k, val]) => {
+        preview.style.setProperty(k, val);
+      });
+    }
+    if (v.html) {
+      preview.innerHTML = v.html;
+    }
+  });
+
+  // Token diff table
+  const allTokens = new Set();
+  variants.forEach(v => {
+    if (v.tokens) Object.keys(v.tokens).forEach(k => allTokens.add(k));
+  });
+
+  if (allTokens.size === 0) return;
+
+  const diffEl = document.getElementById('token-diff');
+  diffEl.hidden = false;
+  diffEl.style.setProperty('--variant-count', variants.length);
+
+  let headerCells = '<div class="token-cell token-name">Token</div>';
+  variants.forEach((v, i) => {
+    headerCells += `<div class="token-cell">${v.name || 'Variant ' + String.fromCharCode(65 + i)}</div>`;
+  });
+  headerCells += '<div class="token-cell">Status</div>';
+
+  let rows = `<div class="token-diff-header">Token Comparison</div>`;
+  rows += `<div class="token-row" style="font-weight:600;font-family:var(--font)">${headerCells}</div>`;
+
+  let matchCount = 0;
+  let mismatchCount = 0;
+
+  Array.from(allTokens).sort().forEach(token => {
+    const values = variants.map(v => v.tokens?.[token] || '');
+    const allSame = values.every(val => val === values[0]) && values[0] !== '';
+    if (allSame) matchCount++; else mismatchCount++;
+
+    let row = `<div class="token-cell token-name">${token}</div>`;
+    values.forEach(val => {
+      const swatch = val && (val.startsWith('#') || val.startsWith('rgb') || val.startsWith('hsl'))
+        ? `<span class="token-swatch" style="background:${val}"></span>`
+        : '';
+      row += `<div class="token-cell">${swatch}${val || '-'}</div>`;
+    });
+    row += `<div class="token-status ${allSame ? 'status-match' : 'status-mismatch'}">${allSame ? '=' : '≠'}</div>`;
+    rows += `<div class="token-row">${row}</div>`;
+  });
+
+  diffEl.innerHTML = rows;
+
+  const summary = document.createElement('div');
+  summary.className = 'summary';
+  summary.innerHTML = `
+    <span class="summary-stat"><span style="color:var(--match)">●</span> ${matchCount} matching</span>
+    <span class="summary-stat"><span style="color:var(--mismatch)">●</span> ${mismatchCount} mismatched</span>
+    <span class="summary-stat" style="color:var(--muted)">${allTokens.size} total tokens</span>
+  `;
+  diffEl.parentNode.insertBefore(summary, diffEl.nextSibling);
+})();
+</script>

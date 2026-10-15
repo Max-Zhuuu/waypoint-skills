@@ -38,7 +38,7 @@ for c in $categories third-party; do
 done
 
 shared=0
-for d in internals templates process schemas tests scripts; do
+for d in internals templates process schemas tests scripts shared tools; do
   [[ -d "$REPO/$d" ]] || continue
   rsync -a --delete $DRY "$REPO/$d/" "$TARGET/$d/"
   shared=$((shared + 1))
