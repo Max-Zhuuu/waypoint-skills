@@ -25,9 +25,11 @@
     {
       "id": "categorize",
       "name": "Categorize",
-      "instruction": "Each item: feature, bug, tech debt, or question. Extract acceptance criteria if present. Note dependency links.",
+      "instruction": "Assign Mode label (exactly one): explore (research/spike), build (implementation), investigate (debugging/analysis), design (UX/UI). Assign Autonomy label (exactly one): afk (machine-verifiable done condition) or hitl (needs human judgment). Assign Product label if applicable. Set priority: Urgent (blocking), High (this cycle), None (everything else) - never Medium or Low. If 'Done when' or 'Not investigated' sections missing, add them.",
       "checklist": [
-        "Every item categorized with deps noted"
+        "Every item has Mode + Autonomy labels",
+        "Priority set (Urgent/High/None only)",
+        "Done when and Not investigated sections present"
       ]
     },
     {
@@ -53,7 +55,7 @@
     {
       "id": "route",
       "name": "Route to verb",
-      "instruction": "Present ranked list with verb: feature without spec -> /spec, with spec -> /breakdown, bug -> /diagnose, tech debt -> /tdd, question -> /grill-with-docs. Note likely impact facets for downstream. User picks, hand off.",
+      "instruction": "Present ranked list with verb: feature without spec -> /spec, feature with spec -> /breakdown, bug -> /diagnose, tech debt -> /tdd, question -> /explore. User picks, hand off.",
       "checklist": [
         "Ranked list with verbs presented, user picked, handed off"
       ]

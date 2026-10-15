@@ -42,18 +42,19 @@
       "enterprise": true,
       "reads": ["CLAUDE.md", "architecture-rule-catalogue.md"],
       "references": ["../../internals/engagement/doc-root.md"],
-      "instruction": "Resolve {DOCS} first: run ~/.claude/scripts/resolve-doc-root.sh (rule: internals/engagement/doc-root.md). Check for J1 rules. If active: output to issue tracker, not {DOCS}/specs/. If no J1: write to {DOCS}/specs/.",
+      "instruction": "Output goes to the Linear issue via save_issue patch. Structure: '## Done when' (always visible), '>>> Checklist' toggle with items tagged [afk/hitl], '>>> Context' toggle with linked sources (non-blocking), '>>> Not investigated' toggle with assumptions. Use >>> toggle syntax, never HTML details. For 5+ criteria add prioritization note (impact x uncertainty).",
       "checklist": [
-        "Output location decided"
+        "Output targets Linear issue via save_issue patch",
+        "Template structure: Done when, >>> Checklist, >>> Context, >>> Not investigated"
       ]
     },
     {
       "id": "write",
       "name": "Write spec",
-      "instruction": "Write spec to decided location. Update GLOSSARY.md if new terms, ## Scope in CLAUDE.md if scope changed, ## Conventions in CLAUDE.md if new patterns. Never create docs just to cascade into them.",
+      "instruction": "Write spec to issue via save_issue patch - append only, never overwrite existing content. Every criterion must be independently verifiable and tagged [afk] or [hitl]. No 'and' criteria that bundle multiple checks. Not investigated section is mandatory.",
       "checklist": [
-        "Spec written, shared artifacts updated if warranted",
-        "All criteria traceable"
+        "Spec written to issue, every criterion testable and tagged",
+        "Not investigated section present"
       ]
     }
   ],

@@ -39,11 +39,11 @@
       "id": "decompose",
       "name": "Decompose into slices",
       "references": ["../../schemas/routing-policy.json", "../../schemas/test-selection.json"],
-      "instruction": "Each slice: implementable in one session, testable (clear done condition), scoped (~5 files max), ordered (explicit deps). One slice per screen, endpoint, or behavioral unit. Tag Autonomy: afk|hitl. afk only when done-condition machine-verifiable and no load-bearing surface (## Deployment in CLAUDE.md) touched. Annotate each with impact facets from routing-policy.json. Include test layers and permutations from spec.",
+      "instruction": "Write checklist items inside a >>> Checklist toggle in the issue body via save_issue patch - never overwrite existing content. Format: '- [ ] [afk] description (done when: condition)' or '- [ ] [hitl] description (done when: what human verifies)'. Group under ### objective headings. Granularity rule: create a sub-issue ONLY when different assignee needed, own branch/PR required, different work mode, or blocks other teams. Everything else is a checklist item.",
       "checklist": [
-        "Each slice: one session, clear done, bounded files, explicit deps",
-        "Every slice tagged afk or hitl",
-        "Impact facets and test layers annotated per slice"
+        "Checklist written inside >>> toggle on the issue",
+        "Every item tagged [afk] or [hitl]",
+        "Granularity rule applied - sub-issues only when required"
       ]
     },
     {
@@ -59,10 +59,10 @@
     {
       "id": "write",
       "name": "Write slices",
-      "instruction": "Check slice storage convention. J1 rules or issue tracker preference: create Linear/GitHub issues with acceptance checkboxes, autonomy tags, dep links. Otherwise: append ## Implementation Slices to spec file. Never modify existing spec content.",
+      "instruction": "Add or update the >>> Not investigated toggle on the issue listing assumptions and things not explored. Verify every Done when criterion traces to at least one checklist item and vice versa. Flag gaps as missing coverage, untraceable items as scope creep.",
       "checklist": [
-        "Storage convention checked, slices written to correct destination",
-        "Existing spec content not modified"
+        "Not investigated section present and updated",
+        "Bidirectional trace: criteria to items, items to criteria"
       ]
     }
   ],
