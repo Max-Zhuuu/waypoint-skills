@@ -4,12 +4,12 @@
     "name": "Max Zhu",
     "url": "https://github.com/max-zhu-bv"
   },
-  "description": "Structured engineering methodologies as agent skills - debugging, spec writing, TDD, project planning, and legacy migration.",
+  "description": "Structured engineering methodologies as agent skills - scouting, triage, spec writing, TDD, debugging, design prototyping, and code review.",
   "plugins": [
     {
       "name": "wp",
       "source": "./",
-      "description": "Process-first skills for debugging, spec writing, TDD, project planning, and legacy migration. Work standalone or accumulate project context across sessions."
+      "description": "11-mode composable skill suite: scout, triage, grill, spec, build (TDD), diagnose, prototype, extract, review, ship, audit. Brief system accumulates project context across sessions."
     }
   ]
 }
