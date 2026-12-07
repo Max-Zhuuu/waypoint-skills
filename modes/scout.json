@@ -44,7 +44,10 @@
     "When extracting control_sizes, read the token files or CSS custom properties directly; do not infer sizes from rendered output or screenshots.",
     "For Paper-tier projects (tier: full), include Paper artboard references in the core brief's layout_shell section so that prototype and extract modes can locate the canonical design source without re-scanning.",
     "The tier field is the single source of truth for what integrations are available; every downstream mode reads tier from core.md rather than re-detecting integrations, so getting tier wrong here cascades everywhere.",
-    "If tier detection is ambiguous (e.g. CI config exists but is disabled, or Linear MCP is configured but the token is expired), set tier to the lower value and add a 'tier_ambiguity' note in core.md explaining what was found, so the user can correct it."
+    "If tier detection is ambiguous (e.g. CI config exists but is disabled, or Linear MCP is configured but the token is expired), set tier to the lower value and add a 'tier_ambiguity' note in core.md explaining what was found, so the user can correct it.",
+    "Context graph: brief files reference each other via [[wikilinks]] (e.g. core.md links to domain.md sections, task briefs link to the core and domain sections they depend on). Scout maintains these links when writing or refreshing any brief. When a brief is updated, check that all inbound [[links]] from other briefs still resolve; broken links indicate context rot that downstream modes will silently ignore.",
+    "When refreshing a brief, update the [[references]] section at the bottom of each brief file listing which other briefs and source files it depends on. This creates a traversable dependency graph that the audit mode can walk to detect orphaned or stale context.",
+    "On brief refresh, emit a one-line context graph diff to brief-meta.json under a 'graph_edges' key: an array of {from, to, type} objects where type is 'source' (brief depends on source file), 'brief' (brief depends on another brief), or 'external' (brief depends on sibling repo or MCP). This enables the audit mode to detect drift without re-reading every brief."
   ],
   "environment": [
     "git (commit hash comparison for staleness detection)",
