@@ -27,6 +27,26 @@
     "planner": "opus"
   },
 
+  "long_running": {
+    "overnight": true,
+    "auto_continue": true,
+    "max_duration_hours": 8,
+    "worktree": {
+      "required": true,
+      "lifecycle": "Created at override activation, lives for the duration of the branch. Cleaned up after branch merge or explicit abandon. The worktree isolates monolithic work from the main checkout so other sessions can use the repo concurrently.",
+      "state_file_location": "worktree",
+      "open_questions": [
+        "Should the worktree be created by the override or expected to exist already (user runs /worktree before activating)?",
+        "If the overnight session crashes mid-worktree, who cleans up - next session auto-detects orphaned worktrees, or manual?",
+        "Should the state file live in the worktree root (dies with worktree cleanup) or in scratchpad (survives worktree cleanup but loses git context)?"
+      ]
+    },
+    "progress_reporting": {
+      "channel": "linear_issue",
+      "interval": "After each slice completes or every 30 minutes of wall time, whichever comes first. On error, report immediately."
+    }
+  },
+
   "compaction_survival": {
     "state_file": ".waypoint/session-state-{linear-id}.json",
     "state_schema": {
@@ -138,6 +158,13 @@
     "The .waypoint/ directory is gitignored. Session state files are local-only and ephemeral. They exist to bridge compaction gaps, not as a permanent record. The permanent record is the git history and the Linear issue.",
     "Before starting a monolithic task, snapshot: (1) the full test suite state, (2) the branch point commit, (3) the Linear issue's current state. These are the rollback anchors if the override needs to be abandoned mid-task.",
     "If the user says 'stop' or 'pause' during a monolithic task, write the state file, commit WIP, and update the Linear issue before exiting. The task can be resumed from the state file in a future session.",
-    "The auto-detect condition (8+ acceptance criteria, no sub-issues) is a suggestion, not automatic activation. The dispatcher presents the suggestion and waits for user confirmation before applying the override."
+    "The auto-detect condition (8+ acceptance criteria, no sub-issues) is a suggestion, not automatic activation. The dispatcher presents the suggestion and waits for user confirmation before applying the override.",
+    "Overnight mode: when the user is AFK, the agent continues autonomously through compactions. After each compaction, read the state file, verify checkpoint, run tests, and continue from next_step without waiting for user input. The auto_continue flag in the state file must be true for this behavior.",
+    "Progress reporting during overnight runs: update the Linear issue after each completed slice and on any error. Include slice N/M, test count, and a one-line status. If the agent hits tenacity Level 3+ or a blocker, update Linear and pause - do not continue unattended past a blocker.",
+    "Max unattended runtime is 8 hours. After 8 hours of wall time, checkpoint, commit WIP, update Linear with full status, and stop. The user resumes in a new session.",
+    "Worktree is required for monolithic override. The agent must be in a dedicated worktree so other sessions can use the main checkout. If not already in a worktree, create one before starting. The worktree lives for the duration of the branch.",
+    "Review chaining: after ship mode pushes the PR, the agent awaits external code review (Greptile, Cursor, or human). Poll the PR for review status every 5 minutes. When review comments arrive, re-enter build mode to address findings, then re-push. This loop continues until the PR is approved or the agent exhausts tenacity budget on review fixes.",
+    "Review await is non-blocking for the agent's context: push the PR, write the state file with blocked_on set to 'awaiting-review', and exit cleanly. A scheduled task or /loop picks up when review comments land. The state file bridges the gap.",
+    "When external review (Greptile/Cursor) returns findings, triage them: critical/major findings re-enter build, minor findings are logged in the Linear issue as acknowledged. Do not auto-fix minor review findings during overnight runs - batch them for the user's next session."
   ]
 }

@@ -125,6 +125,60 @@
       },
       "description": "How the agent survives context compaction on long-running tasks."
     },
+    "long_running": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "overnight": {
+          "type": "boolean",
+          "description": "Whether this override supports unattended overnight execution."
+        },
+        "auto_continue": {
+          "type": "boolean",
+          "description": "Whether the agent auto-continues after compaction without waiting for user input."
+        },
+        "max_duration_hours": {
+          "type": "integer",
+          "description": "Hard ceiling on unattended runtime before the agent pauses and reports status."
+        },
+        "worktree": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "required": {
+              "type": "boolean",
+              "description": "Whether a dedicated worktree is required for this override."
+            },
+            "lifecycle": {
+              "type": "string",
+              "description": "When the worktree is created and cleaned up."
+            },
+            "state_file_location": {
+              "type": "string",
+              "enum": ["worktree", "main_checkout", "scratchpad"],
+              "description": "Where session state files live relative to the worktree."
+            }
+          },
+          "description": "Worktree management policy for isolated long-running work."
+        },
+        "progress_reporting": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "channel": {
+              "type": "string",
+              "description": "Where to report progress during unattended runs."
+            },
+            "interval": {
+              "type": "string",
+              "description": "How often to report progress."
+            }
+          },
+          "description": "How and where progress is reported during unattended execution."
+        }
+      },
+      "description": "Policy for overnight and long-running unattended execution."
+    },
     "constraints": {
       "type": "array",
       "items": { "type": "string" },
