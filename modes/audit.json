@@ -1,0 +1,77 @@
+{
+  "$schema": "./mode.schema.json",
+  "mode": "audit",
+  "purpose": "Deep pass of existing code against documentation at a specified breadth. Detects context rot, stale briefs, phantom references, doc-code contradictions, and orphaned context. Produces a status update with fix/flag/delete recommendations.",
+  "model": "opus",
+  "agent_type": "reviewer",
+  "invocable": "direct_only",
+  "requires": [],
+  "soft_requires": ["scout"],
+  "brief_loading": "core + domain + all task briefs in scope. Unlike review mode (which strips task context), audit mode needs full context to detect drift between task briefs and reality.",
+
+  "constraints": [
+    "Breadth is specified by the user: file (single file or brief), directory (all docs/briefs under a path), module (a workspace package or repo boundary), or workspace (everything). Default to module when unspecified. Never audit beyond the specified breadth without user confirmation.",
+    "Two-tier detection: deterministic checks first (dead links, missing files, changed function signatures, broken [[wikilinks]], stale commit hashes in brief-meta.json), then LLM semantic comparison (does the doc's claim still match the code's behavior). Deterministic findings are 'verified'; semantic findings are 'hypothesis' until confirmed by code reading.",
+    "Walk the context graph from brief-meta.json graph_edges. For each edge: check that the target still exists, that the source file's commit hash matches what brief-meta.json recorded, and that the brief's content still describes the target accurately. A broken edge is a finding.",
+    "For each brief file in scope: verify every [[wikilink]] resolves to an existing file or section. Broken wikilinks are context rot - downstream modes that follow the link get nothing and silently degrade.",
+    "For each doc file in scope (specs, ADRs, CLAUDE.md, CONTRIBUTING.md, README.md): extract concrete references - file paths, function names, CLI flags, API endpoints, component names, Linear issue IDs - and verify each against the current codebase. A reference to a deleted function or renamed file is a finding.",
+    "For each brief section: compare the brief's claims against the source file it was built from. If the source file has changed since the brief was built (commit hash mismatch), read the source and check whether the brief's content is still accurate. Stale-but-still-accurate is not a finding; stale-and-wrong is.",
+    "For Linear issues referenced in task briefs: check the issue's current status via Linear MCP. A task brief referencing a Done or Cancelled issue is a finding (the brief should have been cleaned up). A task brief referencing an issue whose acceptance criteria have changed since the brief was built is a finding.",
+    "For cross-repo briefs (domain.md depending on backend): check the sibling repo's HEAD against the backend_commit_hash in brief-meta.json. If the backend has changed, flag the domain brief as potentially stale. If the sibling repo is unavailable, flag as 'unverifiable' rather than 'stale'.",
+
+    "Finding types are fixed: 'stale' (doc behind code - most common), 'phantom' (doc describes deleted code), 'contradiction' (doc and code disagree on behavior), 'gap' (code with no corresponding doc where one is expected), 'dead_ref' (broken link, path, or wikilink), 'orphan' (brief or doc not reachable from any index or context graph).",
+    "Every finding includes: type, file_path, line (when applicable), evidence (what the doc says vs what the code does), confidence ('verified' for deterministic checks, 'hypothesis' for semantic), and recommendation ('fix' for simple updates, 'flag' for judgment calls, 'delete' for phantoms and orphans).",
+    "Default stance is suspicion: treat every doc claim as potentially stale until verified against current code. But do not generate false positives from ambiguity - if a claim is vague enough to be defensibly true, mark it as 'hypothesis' with a note about what specifically to check, rather than asserting it is wrong.",
+    "Never auto-fix during audit. The audit mode produces findings; the user decides what to do. For brief files, the fix action is 'run scout to refresh'. For specs and ADRs, the fix action is 'update manually or flag for review'. For dead links, the fix action is 'delete reference or update path'.",
+
+    "Progress reporting: for workspace-breadth audits, report progress as 'auditing {area}: {N}/{M} files checked, {K} findings so far'. This prevents the user from wondering if the audit is stuck on large codebases.",
+    "On completion, produce a summary table: total files checked, total findings by type and confidence, top 5 highest-impact findings (stale docs that downstream modes actively load rank higher than orphaned docs nobody reads), and recommended next actions.",
+    "When the audit finds that brief-meta.json itself is missing, corrupted, or has no graph_edges, flag it as a critical finding and recommend running scout to rebuild the context graph before re-auditing. An audit without a context graph catches dead links but misses structural drift.",
+    "Inspired by poteto/noodle's meditate pattern: the audit is not just checking freshness - it is checking coherence. Two briefs that individually pass validation but contradict each other are a finding. A brief that is technically current but references a pattern the codebase has moved away from is a finding.",
+    "When auditing at workspace breadth, spawn parallel sub-agents per module to avoid context overflow. Each sub-agent audits its module independently and returns structured findings. The orchestrator deduplicates and ranks the combined findings.",
+    "The audit's finding list is ordered by impact: briefs that are loaded by multiple modes rank higher (a stale core.md affects all 9 modes; a stale task brief affects one session). Use the graph_edges dependency count as a proxy for impact."
+  ],
+
+  "finding_shape": {
+    "type": {
+      "type": "string",
+      "enum": ["stale", "phantom", "contradiction", "gap", "dead_ref", "orphan"],
+      "description": "stale: doc behind code. phantom: doc describes deleted code. contradiction: doc and code disagree. gap: code with no doc. dead_ref: broken link/path/wikilink. orphan: unreachable from any index."
+    },
+    "file_path": {
+      "type": "string",
+      "description": "Path to the doc or brief file containing the finding."
+    },
+    "line": {
+      "type": "integer",
+      "description": "Line number in the file, when applicable."
+    },
+    "evidence": {
+      "type": "string",
+      "description": "What the doc says vs what the code does. Concrete, not vague."
+    },
+    "confidence": {
+      "type": "string",
+      "enum": ["verified", "hypothesis"],
+      "description": "verified: deterministic check confirmed. hypothesis: semantic comparison, needs human judgment."
+    },
+    "recommendation": {
+      "type": "string",
+      "enum": ["fix", "flag", "delete"],
+      "description": "fix: straightforward update. flag: needs human judgment. delete: phantom or orphan, safe to remove."
+    },
+    "impact": {
+      "type": "string",
+      "enum": ["critical", "high", "medium", "low"],
+      "description": "critical: affects all modes (core.md). high: affects multiple modes (domain.md). medium: affects one mode or workflow. low: orphaned/unused doc."
+    }
+  },
+
+  "environment": [
+    "git (commit hash comparison, file existence checks)",
+    "filesystem (doc and code reading across breadth)",
+    "Linear MCP (issue status verification for task briefs)",
+    "brief-meta.json (context graph traversal)"
+  ],
+  "output": "Findings report with type/confidence/recommendation per finding, impact-ordered summary table, recommended next actions (scout refresh, manual fixes, deletions)"
+}

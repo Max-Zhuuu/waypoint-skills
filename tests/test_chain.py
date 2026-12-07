@@ -72,11 +72,35 @@ def main():
     soft_edges = [(s, t) for s, t, typ in all_edges if typ == "soft"]
     print(f"\nHard edges: {len(hard_edges)}, Soft edges: {len(soft_edges)}")
 
+    # Check: override applies_to references real modes
+    overrides_dir = repo / "modes" / "overrides"
+    overrides = {}
+    if overrides_dir.exists():
+        for ov_json in sorted(overrides_dir.glob("*.json")):
+            if "schema" in ov_json.name:
+                continue
+            with open(ov_json, encoding="utf-8") as f:
+                data = json.load(f)
+            overrides[data["override"]] = data
+            for target in data.get("applies_to", []):
+                if target not in modes:
+                    print(f"FAIL: override '{data['override']}' applies_to '{target}' which is not a known mode")
+                    errors += 1
+        print(f"Found {len(overrides)} overrides")
+
+    # Check: mode tenacity_override references a real override
+    for name, data in modes.items():
+        ref = data.get("tenacity_override")
+        if ref and ref not in overrides:
+            print(f"FAIL: mode '{name}' references tenacity_override '{ref}' which is not a known override")
+            errors += 1
+
     if errors > 0:
         print(f"\nFAILED: {errors} error(s)")
         sys.exit(1)
     else:
-        print(f"\nPASSED: mode dependency graph consistent ({len(modes)} modes, {len(all_edges)} edges)")
+        total = len(modes) + len(overrides)
+        print(f"\nPASSED: mode dependency graph consistent ({len(modes)} modes, {len(overrides)} overrides, {len(all_edges)} edges)")
 
 if __name__ == "__main__":
     main()
