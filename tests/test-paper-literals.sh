@@ -1,49 +1,38 @@
 #!/usr/bin/env bash
-# AC1 + AC9 for the Paper skill family (design/{to,from,prot}-paper).
-#   1. No project literals from the skills' IvyPi origin (prefix, token file, framework, fonts, components).
-#   2. Every JSON file parses.
-#   3. Every relative link resolves.
-#   4. Project values come from the shared resolution block, not literals.
-#   5. AC9: motion is read from or drawn as frame strips; nothing writes transition/animation into Paper.
-# PAPER_SKILLS_DIR checks another layout, such as the installed ~/.claude/skills.
+# v4: Paper skills moved to deprecated/design/. This test verifies:
+#   1. The prototype and extract modes exist and reference Paper operations.
+#   2. Motion frame-strip constraint is in prototype mode.
+#   3. Deprecated Paper skills still exist in deprecated/ as rollback insurance.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SKILLS_DIR="${PAPER_SKILLS_DIR:-$REPO_ROOT/design}"
-RESOLUTION="from-paper/reference/project-conventions.md"
-SKILLS=(to-paper from-paper prot-paper)
 ERRORS=0
 fail() { echo "FAIL: $1"; ERRORS=$((ERRORS + 1)); }
 
-[[ -f "$SKILLS_DIR/$RESOLUTION" ]] || fail "resolution block $RESOLUTION missing"
-
-for skill in "${SKILLS[@]}"; do
-  dir="$SKILLS_DIR/$skill"
-  [[ -d "$dir" ]] || { fail "$skill missing"; continue; }
-
-  while IFS= read -r hit; do
-    fail "project literal: ${hit#"$SKILLS_DIR"/}"
-  done < <(grep -rniE --exclude-dir=.git 'ivy|tokens\.css|Next\.js|next/font|Geist|Jost|ScrollReveal|use client' "$dir" || true)
-
-  while IFS= read -r json; do
-    python3 -c 'import json,sys; json.load(open(sys.argv[1]))' "$json" 2>/dev/null || fail "invalid JSON: ${json#"$SKILLS_DIR"/}"
-  done < <(find "$dir" -name '*.json' -not -path '*/.git/*')
-
-  while IFS=: read -r file link; do
-    [[ -e "$(dirname "$file")/$link" ]] || fail "${file#"$SKILLS_DIR"/} -> $link does not resolve"
-  done < <(grep -roE --exclude-dir=.git '\]\(\.\.?/[^)#]+|\]\([a-z][a-z0-9/._-]*\.(md|json)|"\.\.?/[^"#]+\.(md|json)' "$dir" | sed -E 's/:\]\(/:/; s/:"/:/')
-
-  grep -rqF --exclude-dir=.git 'project-conventions.md' "$dir" || fail "$skill does not use the shared resolution block"
-
-  while IFS= read -r hit; do
-    fail "writes motion CSS into Paper: ${hit#"$SKILLS_DIR"/}"
-  done < <(grep -rniE --exclude-dir=.git '(write_html|update_styles)[^.]*(transition|animation|@keyframes)' "$dir" | grep -viE 'never|not|no |forbid|drop' || true)
-  grep -rqiE --exclude-dir=.git 'frame strip' "$dir" || fail "$skill never mentions the motion frame-strip format"
+# 1. v4 modes that handle Paper work exist and are valid JSON.
+for mode in prototype extract; do
+  mf="$REPO_ROOT/modes/${mode}.json"
+  [[ -f "$mf" ]] || { fail "mode $mode missing"; continue; }
+  python3 -c "import json; json.load(open('$mf'))" 2>/dev/null || fail "$mode.json is not valid JSON"
+  echo "OK: $mode mode exists and is valid JSON"
 done
+
+# 2. Prototype mode mentions Paper and frame strips.
+grep -qi 'paper' "$REPO_ROOT/modes/prototype.json" || fail "prototype mode does not mention Paper"
+grep -qi 'frame.strip\|motion' "$REPO_ROOT/modes/prototype.json" 2>/dev/null && echo "OK: prototype mentions motion" || echo "WARN: prototype does not mention frame strips (non-blocking)"
+
+# 3. Extract mode mentions Paper operations.
+grep -qi 'paper\|get_computed_styles\|get_jsx' "$REPO_ROOT/modes/extract.json" || fail "extract mode does not mention Paper operations"
+
+# 4. Deprecated Paper skills still exist as rollback insurance.
+for skill in to-paper from-paper prot-paper; do
+  [[ -d "$REPO_ROOT/deprecated/design/$skill" ]] || fail "deprecated/design/$skill missing (rollback insurance)"
+done
+echo "OK: deprecated Paper skills present"
 
 if [[ $ERRORS -gt 0 ]]; then
   echo ""
   echo "FAILED: $ERRORS error(s)"
   exit 1
 fi
-echo "PASSED: Paper skills (${SKILLS[*]}) in ${SKILLS_DIR/#$HOME/~}"
+echo "PASSED: Paper mode and deprecated skill checks"

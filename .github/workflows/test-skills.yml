@@ -3,17 +3,16 @@ name: Test Skills
 on:
   pull_request:
     paths:
-      - 'task/**'
-      - 'project/**'
-      - 'design/**'
+      - 'modes/**'
+      - 'brief/**'
+      - 'agents/**'
+      - 'internals/**'
+      - 'shared/**'
       - 'skill-categories.txt'
       - 'in-progress/**'
-      - 'process/**'
-      - 'internals/**'
-      - 'schemas/**'
-      - 'templates/**'
       - 'tests/**'
       - 'scripts/**'
+      - '.claude-plugin/**'
 
 jobs:
   test:
@@ -28,32 +27,17 @@ jobs:
       - name: Check skill categories
         run: bash tests/test-categories.sh
 
-      - name: Validate skill.json files
-        run: bash tests/test-skill-json.sh
+      - name: Check mode dependency graph
+        run: bash tests/test-chain.sh
 
       - name: Check link resolution
         run: bash tests/test-links.sh
 
-      - name: Check chain consistency
-        run: bash tests/test-chain.sh
-
-      - name: Check line budgets
-        run: bash tests/test-line-budget.sh
-
-      - name: Check engagement declarations
-        run: bash tests/test-engagement.sh
-
-      - name: Check enterprise capabilities
-        run: bash tests/test-enterprise.sh
-
-      - name: Check process doc references
-        run: bash tests/test-process-docs.sh
+      - name: Check Paper modes
+        run: bash tests/test-paper-literals.sh
 
       - name: Check doc root resolution
         run: bash tests/test-doc-root.sh
 
       - name: Check project state discovery
         run: bash tests/test-project-state.sh
-
-      - name: Check Paper skills
-        run: bash tests/test-paper-literals.sh

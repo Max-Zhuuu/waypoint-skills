@@ -1,9 +1,7 @@
-# Skill categories in waypoint format (skill.json + SKILL.md).
-# One directory per line. Tests, sync scripts and CI read this list;
-# tests/test-categories.sh fails when a hard-coded copy drifts from it.
-# third-party/ holds external wrappers without skill.json: it is synced and
-# listed in plugin.json, but not run through the skill.json tests.
-task
-project
-design
+# Skill categories in waypoint v4 format (mode JSON definitions).
+# One directory per line. Tests, sync scripts and CI read this list.
+# third-party/ holds external wrappers: synced and listed in plugin.json
+# but not run through mode schema tests.
+# deprecated/ holds v3 files kept as rollback insurance through Phase 5.
+modes
 in-progress
