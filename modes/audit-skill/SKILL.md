@@ -29,7 +29,7 @@ Deep pass of existing code against documentation. Detects stale briefs, phantom 
 
 | Type | Meaning | Default action |
 |------|---------|----------------|
-| stale | Doc behind code | fix (scout refresh or manual) |
+| stale | Doc behind code | fix (triage refresh or manual) |
 | phantom | Doc describes deleted code | delete |
 | contradiction | Doc and code disagree | flag for review |
 | gap | Code with no doc where expected | flag |
@@ -41,7 +41,7 @@ Deep pass of existing code against documentation. Detects stale briefs, phantom 
 - Never auto-fixes. Produces findings; user decides.
 - Deterministic findings are "verified"; semantic findings are "hypothesis"
 - Spawns parallel sub-agents at workspace breadth (one per module)
-- If brief-meta.json has no graph_edges, recommends running scout first
+- If brief-meta.json has no graph_edges, recommends running `/triage` first
 
 ## Exit
 
