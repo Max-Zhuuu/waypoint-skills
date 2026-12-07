@@ -1,7 +1,7 @@
 {
   "name": "wp",
   "version": "4.0.0",
-  "description": "Composable mode-based skill suite for Claude Code agents. 9 modes with JSON schema validation, tiered brief system, and tenacity protocol.",
+  "description": "Composable mode-based skill suite for Claude Code agents. 9 modes with JSON schema validation, tiered brief system, tenacity protocol, and override profiles.",
   "author": {
     "name": "Max Zhu",
     "url": "https://github.com/Max-Zhuuu"
@@ -31,10 +31,14 @@
     "./modes/review.json",
     "./modes/ship.json"
   ],
+  "overrides": [
+    "./modes/overrides/monolithic.json"
+  ],
   "schemas": [
     "./modes/mode.schema.json",
     "./modes/brief.schema.json",
-    "./modes/linear-profile.schema.json"
+    "./modes/linear-profile.schema.json",
+    "./modes/overrides/override.schema.json"
   ],
   "extras": [
     "./in-progress/find-skills",
