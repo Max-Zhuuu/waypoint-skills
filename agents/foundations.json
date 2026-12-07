@@ -15,11 +15,10 @@
     "source": "~/.claude/schemas/routing-policy.json#obligation_lifecycle"
   },
 
-  "loop_budget": {
-    "repair_attempts_per_fingerprint": 2,
-    "diagnostic_passes": 1,
-    "rule": "Two evidence-producing attempts per problem. One diagnostic pass. Then escalate - do not keep iterating. A blind retry is not evidence-producing.",
-    "source": "~/.claude/schemas/routing-policy.json#rerouting.loop_budget"
+  "tenacity_reference": {
+    "layer": "tenacity",
+    "location": "modes/mode.schema.json#tenacity",
+    "rule": "Loop budgets are owned by the tenacity layer (hard 5-attempt budget across all levels, must attempt isolate or reduce_scope before escalating). Do not define competing budgets here."
   },
 
   "priority_routing": {
@@ -57,11 +56,9 @@
   ],
 
   "schema_paths": {
-    "routing_policy": "~/.claude/schemas/routing-policy.json",
-    "test_selection": "~/.claude/schemas/test-selection.json",
-    "constraint_sheet": "~/.claude/schemas/constraint-sheet.json",
-    "trust_boundaries": "~/.claude/schemas/trust-boundaries.json",
-    "design_sensibility": "~/.claude/design-sensibility.md"
+    "mode": "modes/mode.schema.json",
+    "brief": "modes/brief.schema.json",
+    "linear_profile": "modes/linear-profile.schema.json"
   },
 
   "task_type_personas": {

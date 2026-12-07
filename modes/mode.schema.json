@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mode.schema.json",
+  "title": "Waypoint Mode Definition",
+  "description": "Machine-readable mode metadata. Defines how a mode behaves, which model it targets, its constraints, and its output contract.",
+  "type": "object",
+  "required": ["mode", "purpose", "model", "agent_type", "constraints", "output"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path to this schema file."
+    },
+    "mode": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Kebab-case mode identifier. Must be unique across all modes."
+    },
+    "purpose": {
+      "type": "string",
+      "description": "One-line description of what this mode does and when to use it."
+    },
+    "model": {
+      "type": "string",
+      "enum": ["haiku", "sonnet", "opus"],
+      "description": "Target model tier for this mode."
+    },
+    "agent_type": {
+      "type": "string",
+      "enum": ["orchestrator", "executor", "reviewer"],
+      "description": "Agent personality archetype applied when running in this mode."
+    },
+    "invocable": {
+      "type": "string",
+      "enum": ["dispatch", "direct_only"],
+      "default": "dispatch",
+      "description": "How this mode can be entered. dispatch: routed to by an orchestrator or invoked directly. direct_only: only invoked explicitly by the user."
+    },
+    "opus_steps": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Steps within this mode that escalate to Opus regardless of the mode's base model."
+    },
+    "requires": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Hard prerequisites that must be satisfied before this mode can run. Mode names or artifact paths."
+    },
+    "soft_requires": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Soft prerequisites. Missing items trigger a warning but do not block execution."
+    },
+    "skippable_when": {
+      "type": "string",
+      "description": "Boolean expression describing when this mode can be skipped entirely."
+    },
+    "brief_loading": {
+      "type": "string",
+      "description": "Brief pattern or file reference loaded at mode entry to prime context."
+    },
+    "constraints": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 3,
+      "description": "Behavioral constraints the agent must follow in this mode. At least three are required to ensure meaningful guardrails."
+    },
+    "fix_preference": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Ordered preference for how the mode handles fixes - e.g. inline, separate commit, deferred."
+    },
+    "environment": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Tools, MCP servers, or environment capabilities this mode expects to be available."
+    },
+    "exploration_matrix": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "required_when": {
+          "type": "string",
+          "description": "Condition under which the exploration matrix must be populated."
+        },
+        "not_required": {
+          "type": "string",
+          "description": "Condition under which the exploration matrix can be omitted."
+        },
+        "format": {
+          "type": "string",
+          "description": "Expected format of exploration matrix entries."
+        },
+        "rule": {
+          "type": "string",
+          "description": "Governing rule for how the exploration matrix is used."
+        }
+      },
+      "description": "Defines when and how the mode explores alternative approaches before committing."
+    },
+    "finding_shape": {
+      "type": "object",
+      "description": "Schema or shape of findings this mode emits. Structure varies by mode purpose."
+    },
+    "output": {
+      "type": "string",
+      "description": "Description of what this mode produces on completion."
+    }
+  }
+}

@@ -1,13 +1,17 @@
 # The Autonomy Axis
 
-Authoritative reference for the `autonomy` axis, cited by `/ship`, `breakdown`, and `check-in`. Part of the engagement protocol ([README.md](README.md)); it is not read from any repo under review.
+Authoritative reference for the `autonomy` axis, cited by `ship` mode and the dispatch layer.
+It is not read from any repo under review.
 
-The engagement tiers ([README.md](README.md)) answer "may I act unattended right now" - a permission.
-The autonomy axis answers a different question: "could this change ship unattended at all" - a capability.
+Two questions govern whether a change can proceed unattended:
+
+- **Engagement** answers "may I act unattended right now" - a session-level permission the user sets.
+- **Autonomy** answers "could this change ship unattended at all" - a per-change capability derived from the gate below.
+
 The two are different modal categories and must never be collapsed into one number; the composition table below composes them.
 
 This file is the single authoritative definition of the axis.
-Every consumer - `/ship`, `breakdown`, `check-in`, and any Tier 3 tracker label - renders or cites the value defined here; none re-derives it.
+Every consumer - `ship` mode, `spec` mode, dispatch, and Linear issue labels - renders or cites the value defined here; none re-derives it.
 
 ## One axis, three renderings
 
@@ -17,9 +21,9 @@ Computed once, rendered three ways, never re-decided per consumer:
 
 | Consumer | Rendering of `afk` | Rendering of `hitl` |
 |---|---|---|
-| `breakdown` slice tag | `afk` | `hitl` |
-| Tracker label (Tier 3 issues, Pocock `triage`) | `ready-for-agent` | `ready-for-human` |
-| PR routing hint (`/ship`) | auto-eligible | escalate |
+| `spec` mode slice tag | `afk` | `hitl` |
+| Linear issue label | `ready-for-agent` | `ready-for-human` |
+| PR routing hint (`ship` mode) | auto-eligible | escalate |
 
 ## Waypoint proposes, the target disposes
 
@@ -33,8 +37,11 @@ A concern raised, or a load-bearing file introduced, after the axis is computed 
 
 A change is `afk` if and only if ALL of the following hold:
 
-- **key 1a** (per-change): every shipped slice is tagged `afk`. An untagged slice counts as `hitl`.
-- **key 1b** (per-change): `wrapup`'s gate evaluation reported no open blocking concern for the change. The value is consumed from that output; "blocking" is not re-derived from raw CONCERNS.md. If `wrapup` has not reported a verdict for the change, key 1b counts as failed (`hitl`), mirroring the untagged-slice default in key 1a.
+- **key 1a** (per-change): every shipped slice is tagged `afk` by `spec` mode.
+  An untagged slice counts as `hitl`.
+- **key 1b** (per-change): `review` mode reported no critical findings for the change.
+  The value is consumed from review's output; "critical" is not re-derived from raw findings.
+  If `review` has not run for the change, key 1b counts as failed (`hitl`), mirroring the untagged-slice default in key 1a.
 - **key 2** (repo-authored): no file in the diff matches a `load-bearing` glob in DEPLOY.md.
 
 Any single failure yields `hitl`.
@@ -46,9 +53,18 @@ It is a fail-safe shift-left hint, not an auto-approve mechanism.
 - Dialect: gitignore-style globbing (`git check-ignore` semantics), so `**` and directory matches are well-defined.
 - Renames and moves: match against the union of pre- and post-change paths, so moving `auth/login.ts` to `services/login.ts` still trips `auth/**`.
 - Deletions: a deleted path is still a diff path and is matched, so removing a guard test does not shrink a change out of the gate.
-- Match-only: the `load-bearing` list can only add paths to the gate, never remove them. Negation patterns (`!`) are therefore ignored, and matching is case-insensitive. This preserves the "can only force `hitl`, never grant `afk`" invariant at the dialect level.
+- Match-only: the `load-bearing` list can only add paths to the gate, never remove them.
+  Negation patterns (`!`) are therefore ignored, and matching is case-insensitive.
+  This preserves the "can only force `hitl`, never grant `afk`" invariant at the dialect level.
 
 ## Composition with engagement
+
+Engagement is a session-level permission the user controls.
+Three levels:
+
+- **on-demand** - the agent prepares work but waits for explicit go-ahead before acting.
+- **connected** - the agent works independently but a human reviews and merges.
+- **autonomous** - the agent works and may merge, subject to the target's enforcement.
 
 `autonomy` is a capability (could this ship unattended); engagement is a permission (may I act unattended right now).
 They are ANDed through this table, never through a numeric minimum:
@@ -65,11 +81,12 @@ Unattended merge requires `afk` AND autonomous engagement AND the target's enfor
 
 The value is authored in exactly one place per input and read everywhere else:
 
-- `breakdown` authors the per-slice tag (the rendering in the three-renderings table above).
-- `wrapup` authors the blocking-concern verdict (key 1b).
-- `/ship` composes the gate (the afk gate above) from those authored inputs plus the DEPLOY.md globs, and renders the routing hint. It does not recompute a slice's tag or re-derive "blocking."
-- `check-in` and tracker labels render the same value; they never disagree with it.
+- `spec` mode authors the per-slice tag (the rendering in the three-renderings table above).
+- `review` mode authors the critical-findings verdict (key 1b).
+- `ship` mode composes the gate (the afk gate above) from those authored inputs plus the DEPLOY.md globs, and renders the routing hint.
+  It does not recompute a slice's tag or re-derive "critical."
+- Dispatch and Linear issue labels render the same value; they never disagree with it.
 
-No skill may recompute the axis from raw state.
-A consumer that has an authoritative rendering cites the authoring skill's output and does not re-run the derivation.
+No mode may recompute the axis from raw state.
+A consumer that has an authoritative rendering cites the authoring mode's output and does not re-run the derivation.
 A consumer that lacks one treats the value as `hitl`; it never computes its own.
