@@ -1,51 +1,42 @@
 {
   "name": "wp",
-  "version": "3.0.0",
-  "description": "JSON-first skill suite for strict, tested, enterprise-grade development. skill.json steps with checklists, chain edges, and capabilities. Thin SKILL.md bootloaders. Structural test suite.",
+  "version": "4.0.0",
+  "description": "Composable mode-based skill suite for Claude Code agents. 9 modes with JSON schema validation, tiered brief system, and tenacity protocol.",
   "author": {
     "name": "Max Zhu",
-    "url": "https://github.com/max-zhu-bv"
+    "url": "https://github.com/Max-Zhuuu"
   },
-  "repository": "https://github.com/max-zhu-bv/waypoint-skills",
+  "repository": "https://github.com/Max-Zhuuu/waypoint-skills",
   "license": "MIT",
   "keywords": [
     "engineering",
     "skills",
+    "modes",
     "tdd",
     "debugging",
-    "migration",
-    "project-management",
-    "spec-writing",
-    "enterprise",
-    "convention-enforcement",
-    "design-system",
-    "paper"
+    "design",
+    "paper",
+    "brief-system",
+    "tenacity",
+    "model-routing"
   ],
-  "skills": [
-    "./task/triage",
-    "./task/breakdown",
-    "./task/create",
-    "./task/diagnose",
-    "./task/grill-me",
-    "./task/grill-with-docs",
-    "./task/how-to-start",
-    "./task/improve-codebase-architecture",
-    "./task/learn",
-    "./task/spec",
-    "./task/review",
-    "./task/tdd",
-    "./project/buildout",
-    "./project/check-in",
-    "./project/migrate",
-    "./project/reorient",
-    "./project/setup",
-    "./project/ship",
-    "./project/wrapup",
-    "./design/design",
-    "./design/prototype",
-    "./design/to-paper",
-    "./design/from-paper",
-    "./design/prot-paper",
+  "modes": [
+    "./modes/scout.json",
+    "./modes/grill.json",
+    "./modes/spec.json",
+    "./modes/build.json",
+    "./modes/diagnose.json",
+    "./modes/prototype.json",
+    "./modes/extract.json",
+    "./modes/review.json",
+    "./modes/ship.json"
+  ],
+  "schemas": [
+    "./modes/mode.schema.json",
+    "./modes/brief.schema.json",
+    "./modes/linear-profile.schema.json"
+  ],
+  "extras": [
     "./in-progress/find-skills",
     "./third-party/chrome-devtools-axi"
   ]

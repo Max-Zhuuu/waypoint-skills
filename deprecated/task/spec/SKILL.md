@@ -12,6 +12,7 @@ See [engagement protocol](../../internals/engagement/README.md).
 
 ## Exit
 - /breakdown to decompose into slices.
+- Remind: downstream skills that produce code (/tdd, /create) must pass the local verification gate (typecheck + lint + tests all green) before every commit. CI failures from locally catchable issues are a process failure.
 
 ## Engagement
 See engagement protocol.
