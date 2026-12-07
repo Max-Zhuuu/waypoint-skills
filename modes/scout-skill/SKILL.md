@@ -1,4 +1,4 @@
-# /triage - Build or Refresh the Project Brief
+# /scout - Build or Refresh the Project Brief
 
 Build or refresh the project brief.
 Runs sonnet-tier agents in parallel to extract project shape, API shapes, Paper catalog, and design research.
@@ -6,8 +6,9 @@ Runs sonnet-tier agents in parallel to extract project shape, API shapes, Paper 
 ## Usage
 
 ```
-/triage                             # refresh all briefs
-/triage {path}                      # refresh briefs scoped to a directory
+/scout                              # refresh all briefs
+/scout {path}                       # refresh briefs scoped to a directory
+/scout --check                      # staleness check only, no rebuild
 ```
 
 ## What it does
@@ -44,7 +45,7 @@ Sonnet executor. Parallel sub-agents for different brief sections.
 ## Exit
 
 Updated brief/ files + brief-meta.json.
-Run `/audit` to check for context rot, or proceed to `/grill-me` or `/spec`.
+Run `/audit` to check for context rot, `/triage` to prioritize work, or proceed to `/grill-me` or `/spec`.
 
 ## Mode reference
 

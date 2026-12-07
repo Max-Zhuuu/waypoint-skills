@@ -1,0 +1,42 @@
+{
+  "$schema": "./mode.schema.json",
+  "mode": "triage",
+  "purpose": "Prioritize work from the project backlog. Reads scout briefs, cross-references Linear issues with Paper artboards and codebase state, and produces an ordered task queue with chain recommendations.",
+  "model": "sonnet",
+  "agent_type": "orchestrator",
+  "invocable": "direct_only",
+  "requires": [],
+  "soft_requires": ["scout"],
+  "brief_loading": "core + domain (reads tier to determine which integrations to query; reads linear_profile for label taxonomy and consistency rules)",
+
+  "constraints": [
+    "Before doing any work, check that brief/core.md and brief/domain.md exist and are not stale (compare source_commit_hash in brief-meta.json against HEAD). If briefs are stale or absent, recommend running /scout first and halt rather than triaging against outdated context.",
+    "Read the tier field from brief/core.md to determine available integrations. For 'full' tier: query Linear backlog, Paper artboards, CI status, and the codebase. For 'standard' tier: query Linear and CI only. For 'light' tier: work from the codebase and any inline task descriptions only.",
+    "When Linear is available, pull the team's backlog with list_issues filtered to In Progress and Todo statuses. Do not pull Done, Cancelled, or Duplicate issues - they are noise for prioritization.",
+    "Cross-reference each backlog issue against the codebase: check whether the files the issue would touch have changed since the issue was created, whether blocking dependencies are resolved, and whether acceptance criteria reference code paths that still exist.",
+    "When Paper is available (tier: full), check whether backlog issues have corresponding Paper artboards by scanning the Paper file's artboard names for issue IDs or feature names. Issues with Paper artboards ready are higher priority than those without, because they can enter prototype or extract mode directly.",
+    "Classify each issue into a readiness bucket: 'ready' (acceptance criteria exist, dependencies resolved, Paper artboard available if needed), 'needs-grill' (scope unclear or no acceptance criteria), 'needs-scout' (touches areas not covered by current briefs), 'blocked' (dependency unresolved), 'stale' (references code that has moved or been deleted).",
+    "Produce a priority-ordered task queue. Ordering factors, from most to least weight: (1) blocking other issues, (2) readiness bucket is 'ready', (3) has Paper artboard, (4) is small (fewer acceptance criteria), (5) user-assigned priority label, (6) creation date.",
+    "For each issue in the queue, recommend the next mode to enter: /grill-me for ungrilled scope, /spec for grilled but unspec'd work, /tdd for spec'd work, /diagnose for bugs, /prototype for design-first features, /extract for Paper-to-code.",
+    "When recommending mode chains, be explicit about the full chain: e.g. 'MAP-123: /grill-me then /spec then /tdd' or 'MAP-456: /extract (Paper artboard ready) then /code-review'. Never recommend a mode that skips a hard prerequisite.",
+    "Detect stale issues: issues whose acceptance criteria reference file paths, component names, or API endpoints that no longer exist in the codebase. Flag these for re-grilling or closure rather than building against phantom targets.",
+    "Detect duplicate intent: when two issues describe overlapping scope (touching the same files for the same reason), flag the pair and recommend merging or splitting to eliminate overlap. Use list_issues search before flagging to confirm the overlap is real.",
+    "When the monolithic override is active on another branch (check for .waypoint/session-state-*.json files), report what that branch is working on so the triage does not assign conflicting work.",
+    "Never create, update, or close Linear issues during triage. Triage reads and recommends; the user or spec mode acts. The only exception is adding a triage comment to an issue when the user explicitly asks for it.",
+    "When CI is available, check the latest pipeline status on the target branch. If CI is red, flag it as the highest priority item regardless of backlog ordering - a red CI blocks all shipping.",
+    "Report a summary table at the end: total backlog issues, issues per readiness bucket, top 3-5 recommended next actions with their mode chains, and any systemic observations (e.g. 'most blocked issues are waiting on backend API changes').",
+    "Triage is session-scoped and ephemeral. It does not write files or update state. Its output is a prioritized recommendation in the conversation, not a durable artifact. If the user wants to persist triage output, recommend updating Linear issue priorities directly.",
+    "When the user provides a focus area (e.g. 'triage the admin module' or 'what should I work on for the dashboard'), filter the backlog to issues matching that area rather than triaging the entire backlog.",
+    "For multi-repo workspaces, triage each repo's backlog independently but surface cross-repo blocking dependencies. An issue in repo A that blocks an issue in repo B should appear in both repos' triage output.",
+    "When the brief's linear_profile includes consistency_rules, check each backlog issue against them and flag violations (e.g. bug without reproduction steps, feature without acceptance criteria). These are hygiene findings, not priority adjustments.",
+    "If no briefs exist and no Linear is available (light tier with no /scout run), triage falls back to reading git log, open branches, and TODO/FIXME comments in the codebase. Report what was found with a recommendation to run /scout for a proper triage."
+  ],
+
+  "environment": [
+    "Linear MCP (backlog queries, issue status, label taxonomy)",
+    "Paper MCP (artboard cross-reference for design readiness)",
+    "git (branch status, CI pipeline checks, file change detection)",
+    "brief-meta.json (staleness verification, context graph)"
+  ],
+  "output": "Priority-ordered task queue with readiness classifications, mode chain recommendations, and systemic observations"
+}
