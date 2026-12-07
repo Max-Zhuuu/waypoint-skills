@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "linear-profile.schema.json",
+  "title": "Linear Project Profile",
+  "description": "Per-team Linear project profile enforced by spec mode on every issue it creates. Defines label taxonomy, issue template structure, consistency rules, and profile precedence for multi-team projects.",
+  "type": "object",
+  "required": ["team", "label_groups", "issue_template"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path to this schema file."
+    },
+    "team": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*$",
+      "description": "Linear team key (e.g. MAP, MAX). Must match the team's key in Linear exactly."
+    },
+    "label_groups": {
+      "type": "object",
+      "description": "Named groups of labels. Keys are group names (e.g. 'Type', 'Layer', 'Priority'), values are arrays of valid label names within that group.",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1,
+        "uniqueItems": true
+      },
+      "minProperties": 1
+    },
+    "mutual_exclusion": {
+      "type": "array",
+      "description": "Label group names where only one label per issue is allowed. Each entry must reference a key in label_groups.",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "default": []
+    },
+    "required_labels": {
+      "type": "array",
+      "description": "Label group names that must have at least one label set on every issue. Each entry must reference a key in label_groups.",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "default": []
+    },
+    "issue_template": {
+      "type": "object",
+      "description": "Template structure enforced on every issue created by spec mode.",
+      "required": ["description_sections", "agent_notes_format"],
+      "additionalProperties": false,
+      "properties": {
+        "description_sections": {
+          "type": "array",
+          "description": "Ordered list of section headings required in every issue description.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "agent_notes_format": {
+          "type": "string",
+          "description": "Format for the agent notes section (e.g. 'collapsible +++ block')."
+        },
+        "blocking_links": {
+          "type": "string",
+          "description": "Policy for blocking link relationships between issues.",
+          "enum": ["always_when_dependency_exists", "optional", "never"],
+          "default": "always_when_dependency_exists"
+        },
+        "project_assignment": {
+          "type": "string",
+          "description": "Policy for assigning issues to Linear projects.",
+          "enum": ["always_when_initiative_exists", "optional", "never"],
+          "default": "always_when_initiative_exists"
+        },
+        "assignee": {
+          "type": "string",
+          "description": "Policy for setting the issue assignee.",
+          "enum": ["set_when_owner_known", "always_required", "optional"],
+          "default": "set_when_owner_known"
+        }
+      }
+    },
+    "consistency_rules": {
+      "type": "array",
+      "description": "Free-text rules enforced on every issue. Each rule is a human-readable constraint that spec mode validates (e.g. 'Every bug must have reproduction steps', 'Acceptance criteria must be checkboxes').",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "default": []
+    },
+    "profile_precedence": {
+      "type": "object",
+      "description": "Rules for resolving conflicts when an issue spans multiple teams or profiles.",
+      "additionalProperties": false,
+      "properties": {
+        "primary_rule": {
+          "type": "string",
+          "description": "How to determine which team's profile is primary (e.g. 'owning team', 'most specific profile')."
+        },
+        "labels_rule": {
+          "type": "string",
+          "description": "How to resolve label conflicts across profiles (e.g. 'union', 'primary wins', 'intersection')."
+        },
+        "ambiguity_fallback": {
+          "type": "string",
+          "description": "What to do when precedence cannot be resolved (e.g. 'ask user', 'use first profile alphabetically')."
+        }
+      }
+    }
+  }
+}

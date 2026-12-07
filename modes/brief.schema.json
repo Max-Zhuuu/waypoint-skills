@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "brief.schema.json",
+  "title": "Waypoint Brief",
+  "description": "Validates brief-meta.json and the structural shape of brief markdown files in the Waypoint context layer. Validators set brief_type to select the right variant: meta for brief-meta.json, core/domain/task/research for the parsed markdown brief of that name.",
+
+  "$defs": {
+    "tier": {
+      "type": "string",
+      "enum": ["full", "standard", "light"],
+      "description": "Project integration tier. full: Linear+CI+Paper+design system. standard: Linear+CI, no Paper. light: code only, no external integrations."
+    },
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1
+    },
+
+    "meta": {
+      "title": "brief-meta.json",
+      "description": "Staleness detection metadata. Scout compares stored hashes against HEAD on session start; any source change marks the brief stale.",
+      "type": "object",
+      "properties": {
+        "brief_type": { "const": "meta" },
+        "source_commit_hashes": {
+          "type": "object",
+          "description": "Git commit hash of each source file the brief was built from. Keys are relative file paths, values are commit hashes.",
+          "additionalProperties": { "type": "string" },
+          "minProperties": 1
+        },
+        "content_hash": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "SHA-256 hex digest of the brief file content."
+        },
+        "build_timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of when the brief was built."
+        },
+        "backend_commit_hash": {
+          "type": "string",
+          "description": "Commit hash from sibling backend repo for cross-repo briefs (e.g. domain.md depending on backend contracts)."
+        }
+      },
+      "required": ["brief_type", "source_commit_hashes", "content_hash", "build_timestamp"],
+      "additionalProperties": false
+    },
+
+    "core": {
+      "title": "brief/core.md",
+      "description": "Project shape brief. Always loaded. Size target ~2k tokens; for projects with 50+ components, split to core-{area}.md each under 2k.",
+      "type": "object",
+      "properties": {
+        "brief_type": { "const": "core" },
+        "tier": { "$ref": "#/$defs/tier" },
+        "sections": {
+          "type": "object",
+          "description": "Sections extracted from markdown headings.",
+          "properties": {
+            "tokens":            { "$ref": "#/$defs/nonEmptyString", "description": "Design token inventory (--m-* prefix, token files)." },
+            "font":              { "$ref": "#/$defs/nonEmptyString", "description": "Font stack and type scale." },
+            "layout_shell":      { "$ref": "#/$defs/nonEmptyString", "description": "App shell structure, breakpoints, navigation." },
+            "component_recipes": { "$ref": "#/$defs/nonEmptyString", "description": "Component composition patterns and naming." },
+            "control_sizes":     { "$ref": "#/$defs/nonEmptyString", "description": "Size scale for interactive controls." }
+          },
+          "required": ["tokens", "font", "layout_shell", "component_recipes", "control_sizes"],
+          "additionalProperties": { "type": "string" }
+        }
+      },
+      "required": ["brief_type", "tier", "sections"],
+      "additionalProperties": false
+    },
+
+    "domain": {
+      "title": "brief/domain.md",
+      "description": "API and data shape brief. Loaded by grill, build, diagnose, prototype, spec. Size target ~2k tokens; for 200+ endpoints split to domain-{segment}.md.",
+      "type": "object",
+      "properties": {
+        "brief_type": { "const": "domain" },
+        "tier": { "$ref": "#/$defs/tier" },
+        "sections": {
+          "type": "object",
+          "description": "Sections extracted from markdown headings.",
+          "properties": {
+            "api_shapes":     { "$ref": "#/$defs/nonEmptyString", "description": "Endpoint signatures and request/response shapes." },
+            "data_values":    { "$ref": "#/$defs/nonEmptyString", "description": "Key enums, constants, and representative data." },
+            "auth_model":     { "$ref": "#/$defs/nonEmptyString", "description": "Authentication and authorization model." },
+            "segments":       { "$ref": "#/$defs/nonEmptyString", "description": "Tenant, user, and data segmentation boundaries." },
+            "linear_profile": { "$ref": "#/$defs/nonEmptyString", "description": "Per-team Linear template (labels, sections, consistency rules)." }
+          },
+          "additionalProperties": { "type": "string" }
+        }
+      },
+      "required": ["brief_type", "tier", "sections"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": { "tier": { "enum": ["full", "standard"] } },
+            "required": ["tier"]
+          },
+          "then": {
+            "properties": {
+              "sections": {
+                "required": ["api_shapes", "data_values", "auth_model", "segments", "linear_profile"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "tier": { "const": "light" } },
+            "required": ["tier"]
+          },
+          "then": {
+            "properties": {
+              "sections": {
+                "required": ["api_shapes", "data_values"]
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    "task": {
+      "title": "brief/task-{id}.md",
+      "description": "Per-invocation task brief. Size target ~1k tokens. Session-scoped; named task-{id}-{agent}.md when multiple agents work the same task.",
+      "type": "object",
+      "properties": {
+        "brief_type": { "const": "task" },
+        "tier": { "$ref": "#/$defs/tier" },
+        "task_id": {
+          "$ref": "#/$defs/nonEmptyString",
+          "description": "Linear issue identifier or other task reference (e.g. MAP-970)."
+        },
+        "sections": {
+          "type": "object",
+          "description": "Sections extracted from markdown headings.",
+          "properties": {
+            "linear_issue":               { "$ref": "#/$defs/nonEmptyString", "description": "Linear issue summary, status, and acceptance criteria." },
+            "affected_files":             { "$ref": "#/$defs/nonEmptyString", "description": "Files this task touches or is likely to touch." },
+            "current_diff":               { "$ref": "#/$defs/nonEmptyString", "description": "Working-tree diff state at brief build time." },
+            "paper_artboards":            { "$ref": "#/$defs/nonEmptyString", "description": "Paper artboard references for design alignment." },
+            "implementation_constraints": { "$ref": "#/$defs/nonEmptyString", "description": "Discovered facts and hard constraints (not reasoning)." },
+            "environment":                { "$ref": "#/$defs/nonEmptyString", "description": "Runtime environment details (node version, ports, branches)." }
+          },
+          "additionalProperties": { "type": "string" }
+        }
+      },
+      "required": ["brief_type", "tier", "task_id", "sections"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": { "tier": { "const": "full" } },
+            "required": ["tier"]
+          },
+          "then": {
+            "properties": {
+              "sections": {
+                "required": ["linear_issue", "affected_files", "current_diff", "paper_artboards", "implementation_constraints", "environment"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "tier": { "const": "standard" } },
+            "required": ["tier"]
+          },
+          "then": {
+            "properties": {
+              "sections": {
+                "required": ["linear_issue", "affected_files", "current_diff", "implementation_constraints", "environment"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": { "tier": { "const": "light" } },
+            "required": ["tier"]
+          },
+          "then": {
+            "properties": {
+              "sections": {
+                "required": ["affected_files", "current_diff", "implementation_constraints", "environment"]
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    "research": {
+      "title": "brief/research.md",
+      "description": "Design research cache. Loaded by prototype and extract. Size target ~2k tokens; pruned when >2.5k (remove Done/Cancelled entries, merge duplicates, prefer referenced).",
+      "type": "object",
+      "properties": {
+        "brief_type": { "const": "research" },
+        "tier": { "$ref": "#/$defs/tier" },
+        "sections": {
+          "type": "object",
+          "description": "Sections extracted from markdown headings.",
+          "properties": {
+            "mobbin_findings":             { "$ref": "#/$defs/nonEmptyString", "description": "Mobbin search results and pattern references." },
+            "component_library_patterns":  { "$ref": "#/$defs/nonEmptyString", "description": "Patterns from shadcn, Material, Apple HIG, and other libraries." },
+            "design_decisions":            { "$ref": "#/$defs/nonEmptyString", "description": "Design decisions with rationale, linked to shipped components." }
+          },
+          "required": ["mobbin_findings", "component_library_patterns", "design_decisions"],
+          "additionalProperties": { "type": "string" }
+        }
+      },
+      "required": ["brief_type", "tier", "sections"],
+      "additionalProperties": false
+    }
+  },
+
+  "oneOf": [
+    { "$ref": "#/$defs/meta" },
+    { "$ref": "#/$defs/core" },
+    { "$ref": "#/$defs/domain" },
+    { "$ref": "#/$defs/task" },
+    { "$ref": "#/$defs/research" }
+  ]
+}

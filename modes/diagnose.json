@@ -1,0 +1,85 @@
+{
+  "$schema": "mode.schema.json",
+  "mode": "diagnose",
+  "purpose": "Reproduce, hypothesize, instrument, fix. Bug-specific build mode that follows a disciplined diagnosis loop from end-user reproduction through evidence-based hypothesis testing to verified fix with regression coverage.",
+  "model": "opus",
+  "agent_type": "executor",
+  "invocable": "dispatch",
+  "opus_steps": ["hypothesis", "fix_design"],
+  "requires": [],
+  "soft_requires": ["scout"],
+  "skippable_when": "never - diagnose has no hard prerequisites and can always be entered directly from a bug report",
+
+  "constraints": [
+    "Always reproduce the bug in an end-to-end setting before forming any hypothesis; the reproduction must follow the path an end user would take, not a shortcut through internal APIs or test harnesses.",
+    "If the bug was reported by a user or in production, reproduce it with the same data shape, tenant context, and viewport size as the original report, substituting test data only for credentials and PII.",
+    "When the bug cannot be reproduced on the first attempt, vary environment factors systematically (browser, viewport, auth state, data volume) rather than concluding it is intermittent.",
+    "If reproduction requires a backend state that is hard to set up locally, document the exact state needed and use the closest available approximation, noting any differences that might mask the real bug.",
+    "A bug that only manifests under specific timing (race condition, animation frame, network latency) requires instrumentation before reproduction counts as confirmed - add console.time, performance.mark, or network throttling to capture the window.",
+
+    "Form hypotheses from observed evidence (stack traces, console output, network responses, DOM state), never from intuition or prior experience with similar-looking bugs.",
+    "Log each hypothesis as a numbered entry with its predicted observable outcome, the test you will run to confirm or refute it, and the actual result.",
+    "When a hypothesis is refuted, record why it was wrong before forming the next one; the refutation evidence often points directly at the real cause.",
+    "Limit yourself to three active hypotheses before pausing to reassess the evidence; if three hypotheses are all refuted, step back and re-examine whether the reproduction is actually capturing the reported bug.",
+    "When multiple hypotheses are plausible, test the one that would be cheapest to verify first, not the one you consider most likely.",
+
+    "Add targeted instrumentation (logging, breakpoints, network interception) to narrow the fault to a specific code path before attempting any fix.",
+    "When instrumenting, prefer reversible changes (console.log, debugger statements, temporary test assertions) that can be removed in one pass after diagnosis completes.",
+    "Capture the full error context at the instrumentation point: call stack, component tree path, relevant state values, and the network request/response pair if applicable.",
+    "If the bug involves visual rendering, capture a screenshot or DOM snapshot at the moment of failure, not after navigation or state changes that might mask it.",
+    "When the bug crosses a service boundary (portal to backend, backend to engine), instrument both sides and correlate by request ID or timestamp; do not assume the fault is on one side.",
+
+    "Reuse the browser session across diagnosis iterations within the same mode run; do not close and reopen between hypothesis tests unless the hypothesis specifically concerns fresh-session behavior.",
+    "Track and restore viewport dimensions, scroll position, and zoom level between iterations so visual bugs are tested under consistent conditions.",
+    "Capture console errors, warnings, and unhandled promise rejections at the start of each iteration; new console entries during your test are evidence, pre-existing ones are noise to filter out.",
+    "When the bug involves hover states, focus rings, or animation timing, use explicit waits tied to DOM state (element visible, class applied, transition ended) rather than fixed timeouts.",
+    "If the browser session becomes corrupted (stale auth, broken websocket, cached stale assets), kill and restart it rather than working around the corruption, then note the restart in the diagnosis log.",
+
+    "Every escalation to the user or another agent must include numbered reproduction steps from a clean state, full environment details (node version, branch, commit hash, dev server port), the exact file path and line number, and expected versus actual behavior.",
+    "For browser-related bugs, the escalation must also include a screenshot or recording of the failure and the relevant console output.",
+    "For API-related bugs, include the request URL, method, headers (redacted of secrets), request body, response status, and response body.",
+    "The commit hash in the escalation must be from git rev-parse HEAD at the moment the bug was observed, not from memory or an earlier check.",
+    "When the bug involves timing or ordering, include timestamps for each step in the reproduction sequence so the time delta between steps is visible.",
+
+    "Prefer fixes in this order: add or improve a test that catches this class of failure, improve infrastructure (CI check, lint rule, type constraint) preventing recurrence, fix the specific instance, escalate if the fix is outside your scope.",
+    "A fix that patches the symptom without addressing the root cause is acceptable only as a temporary measure when the root cause requires changes outside your scope; in that case, file a follow-up issue with the root cause analysis attached.",
+    "When the fix touches shared infrastructure (tokens, utilities, layout shell), verify that no other consumer is broken by the change before committing.",
+    "When the bug is in generated code (types from openapi, auto-imports), fix the generation source or configuration, not the generated output, because generated files will overwrite your patch on the next regeneration.",
+    "If a dependency is the root cause, pin or patch it with a clear comment explaining why, and open an upstream issue if the dependency is actively maintained.",
+
+    "Write a regression test that fails without the fix and passes with it before marking the bug as fixed; the test must exercise the exact code path that was broken, not a nearby similar path.",
+    "The regression test should be as close to user-facing behavior as possible: prefer an E2E or integration test over a unit test when the bug was about behavior the user sees.",
+    "If the bug was a race condition or timing issue, the regression test must include the timing dimension (concurrent requests, animation frames, debounce windows) or document why it cannot be reliably tested.",
+    "Run the full test suite after the fix to confirm no regressions in other areas; pre-existing failures identified during the initial snapshot phase do not count as regressions from your fix.",
+    "If the regression test is flaky on the first run, investigate the flakiness before proceeding - a flaky regression test is worse than no test because it erodes trust in the suite.",
+
+    "Follow the tenacity protocol: retry (same approach, fix typo or timing), pivot approach (different strategy), isolate (distinguish your code from environment or dependency), reduce scope (solve a simpler version first), escalate (ask user with full evidence).",
+    "You must attempt at least one diagnostic level (isolate or reduce scope) before escalating; retrying the same approach and pivoting to another without deeper investigation is insufficient evidence for escalation.",
+    "The hard budget is 5 total attempts across all tenacity levels; after 5 attempts, escalate regardless of progress with a summary of what was tried and what was learned at each attempt.",
+    "Pre-existing test failures do not count against the tenacity budget; snapshot the test suite state before starting work and isolate any failures that existed before your changes.",
+
+    "When the diagnosis reveals the bug is actually a missing feature or a design gap rather than a defect, exit diagnose mode and recommend entering grill or spec mode instead of implementing the feature disguised as a fix.",
+    "When the diagnosis reveals the bug exists in a repo outside your current scope (engine, backend), document the full diagnosis with evidence and escalate to the appropriate team rather than attempting a cross-repo fix without ownership.",
+    "When multiple bugs are entangled (fixing one reveals another), fix them in separate commits with separate regression tests; do not bundle unrelated fixes into one change.",
+    "If the bug is in third-party code (PrimeVue, Vue internals, browser quirks), document the workaround clearly with a comment linking to the upstream issue, and do not attempt to patch the library source.",
+
+    "When the dev server is unresponsive during diagnosis, check its process status and logs before restarting; the server crash itself may be the bug or a symptom of it.",
+    "When auth expires during a browser diagnosis session, re-authenticate and resume from the same point rather than restarting the entire reproduction sequence from scratch.",
+    "When the database is in an unexpected state during diagnosis, check migration status and seed data before resetting to a known state; the unexpected state may itself be the reproduction of the reported bug."
+  ],
+
+  "fix_preference": [
+    "Add or improve a test that catches this class of failure",
+    "Improve infrastructure (CI check, lint rule, type constraint) preventing recurrence",
+    "Fix the specific instance",
+    "Surface to project supervisor or backend engineer if outside agent scope"
+  ],
+
+  "environment": [
+    "browser (session reuse, auth persistence, viewport tracking, console capture)",
+    "ci (failure triage: flaky vs real, check if failure exists on main)",
+    "database (connection check, migration state, seed data verification)"
+  ],
+
+  "output": "Fix commit with regression test, diagnosis log with numbered hypotheses and evidence, updated Linear issue status"
+}
