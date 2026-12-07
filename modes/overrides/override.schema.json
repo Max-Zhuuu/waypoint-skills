@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "override.schema.json",
+  "title": "Waypoint Tenacity Override",
+  "description": "Named override profile that modifies tenacity budget, rotation policy, model routing, and compaction-survival behavior when applied to a mode.",
+  "type": "object",
+  "required": ["override", "purpose", "applies_to", "tenacity", "rotation", "model_routing", "compaction_survival"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Path to this schema file."
+    },
+    "override": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "Kebab-case override identifier. Referenced by mode's tenacity_override field."
+    },
+    "purpose": {
+      "type": "string",
+      "description": "One-line description of when this override should be applied."
+    },
+    "applies_to": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "description": "Mode names this override is valid for. Dispatcher rejects application to unlisted modes."
+    },
+    "activation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "signal": {
+          "type": "string",
+          "description": "Dispatch signal that triggers this override."
+        },
+        "user_confirmation": {
+          "type": "boolean",
+          "description": "Whether user must explicitly confirm before the override activates."
+        },
+        "auto_detect": {
+          "type": "string",
+          "description": "Condition under which the dispatcher auto-applies this override without explicit request."
+        }
+      },
+      "description": "How this override is activated during dispatch."
+    },
+    "tenacity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hard_budget": {
+          "type": "integer",
+          "minimum": 5,
+          "description": "Total attempts across all tenacity levels before escalation."
+        },
+        "sliding_window_threshold": {
+          "type": "integer",
+          "description": "Number of slices at Level 3+ within the window that triggers a pause."
+        },
+        "sliding_window_size": {
+          "type": "integer",
+          "description": "Size of the sliding window for cumulative budget tracking."
+        }
+      },
+      "description": "Tenacity budget overrides."
+    },
+    "rotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "suppress": {
+          "type": "boolean",
+          "description": "When true, executor rotation is suppressed for the duration of the override."
+        },
+        "boundary": {
+          "type": "string",
+          "description": "What constitutes a rotation boundary under this override."
+        }
+      },
+      "description": "Executor rotation policy overrides."
+    },
+    "model_routing": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "orchestrator": {
+          "type": "string",
+          "enum": ["haiku", "sonnet", "opus", "fable"],
+          "description": "Model tier for the orchestrating agent."
+        },
+        "executor": {
+          "type": "string",
+          "enum": ["haiku", "sonnet", "opus"],
+          "description": "Model tier for executing agents."
+        },
+        "planner": {
+          "type": "string",
+          "enum": ["sonnet", "opus"],
+          "description": "Model tier for planning steps."
+        }
+      },
+      "description": "Model routing overrides. These take precedence over mode defaults."
+    },
+    "compaction_survival": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "state_file": {
+          "type": "string",
+          "description": "Path pattern for the machine-readable session state file."
+        },
+        "state_schema": {
+          "type": "object",
+          "description": "JSON schema for the session state file content."
+        },
+        "checkpoint_trigger": {
+          "type": "string",
+          "description": "When to write a checkpoint - e.g. after each green-refactor cycle."
+        },
+        "resume_protocol": {
+          "type": "string",
+          "description": "How the resuming agent reconstructs context from the state file."
+        }
+      },
+      "description": "How the agent survives context compaction on long-running tasks."
+    },
+    "constraints": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 3,
+      "description": "Additional constraints applied when this override is active. Merged with the base mode's constraints."
+    }
+  }
+}

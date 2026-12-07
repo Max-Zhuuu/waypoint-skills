@@ -102,6 +102,10 @@
       "type": "object",
       "description": "Schema or shape of findings this mode emits. Structure varies by mode purpose."
     },
+    "tenacity_override": {
+      "type": "string",
+      "description": "Named override profile from overrides/*.json that modifies tenacity budget, rotation policy, model routing, and compaction-survival behavior for this mode invocation."
+    },
     "output": {
       "type": "string",
       "description": "Description of what this mode produces on completion."

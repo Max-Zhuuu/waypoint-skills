@@ -1,0 +1,143 @@
+{
+  "$schema": "override.schema.json",
+  "override": "monolithic",
+  "purpose": "Suppress executor rotation and expand tenacity budget for complex, branch-scoped implementation tasks that span multiple sessions and survive context compaction.",
+  "applies_to": ["build", "diagnose"],
+
+  "activation": {
+    "signal": "'get it done' / 'monolithic' / 'deep work' / task estimated at 10+ slices",
+    "user_confirmation": true,
+    "auto_detect": "Linear issue has 8+ acceptance criteria checkboxes AND no sub-issues to decompose into"
+  },
+
+  "tenacity": {
+    "hard_budget": 15,
+    "sliding_window_threshold": 5,
+    "sliding_window_size": 10
+  },
+
+  "rotation": {
+    "suppress": true,
+    "boundary": "Branch merge or explicit user request. Compaction is NOT a rotation boundary - the same logical agent continues from the session state checkpoint."
+  },
+
+  "model_routing": {
+    "orchestrator": "fable",
+    "executor": "opus",
+    "planner": "opus"
+  },
+
+  "compaction_survival": {
+    "state_file": ".waypoint/session-state-{linear-id}.json",
+    "state_schema": {
+      "type": "object",
+      "required": ["task_id", "branch", "slices", "current_slice", "checkpoint_commit", "tests", "next_step"],
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "description": "Linear issue ID (e.g. MAP-970)."
+        },
+        "branch": {
+          "type": "string",
+          "description": "Git branch name for this implementation."
+        },
+        "total_slices": {
+          "type": "integer",
+          "description": "Total number of planned slices."
+        },
+        "current_slice": {
+          "type": "integer",
+          "description": "1-indexed slice number currently being worked on."
+        },
+        "slices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["index", "description", "status"],
+            "properties": {
+              "index": { "type": "integer" },
+              "description": { "type": "string" },
+              "status": {
+                "type": "string",
+                "enum": ["pending", "red", "green", "refactored", "committed"]
+              },
+              "commit_hash": { "type": "string" },
+              "tests_added": { "type": "array", "items": { "type": "string" } },
+              "files_changed": { "type": "array", "items": { "type": "string" } }
+            }
+          },
+          "description": "Per-slice progress tracking."
+        },
+        "checkpoint_commit": {
+          "type": "string",
+          "description": "Git commit hash of the last WIP commit. The resuming agent starts here."
+        },
+        "tests": {
+          "type": "object",
+          "properties": {
+            "total": { "type": "integer" },
+            "passing": { "type": "integer" },
+            "failing": { "type": "integer" },
+            "skipped": { "type": "integer" },
+            "pre_existing_failures": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "Test names that were failing before this task started."
+            }
+          },
+          "description": "Test suite snapshot at last checkpoint."
+        },
+        "tenacity": {
+          "type": "object",
+          "properties": {
+            "attempts_used": { "type": "integer" },
+            "attempts_remaining": { "type": "integer" },
+            "recent_levels": {
+              "type": "array",
+              "items": { "type": "integer" },
+              "description": "Tenacity levels of last N slices for sliding window."
+            }
+          },
+          "description": "Tenacity budget state carried across compactions."
+        },
+        "next_step": {
+          "type": "string",
+          "description": "Machine-readable description of what the resuming agent should do next. Must be unambiguous enough to execute without human clarification."
+        },
+        "blocked_on": {
+          "type": "string",
+          "description": "If set, what is blocking progress. The resuming agent checks if the blocker is resolved before continuing."
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "question": { "type": "string" },
+              "answer": { "type": "string" },
+              "rationale": { "type": "string" }
+            }
+          },
+          "description": "Architectural decisions made during this task that the resuming agent must honor."
+        }
+      }
+    },
+    "checkpoint_trigger": "After each green-refactor-commit cycle, and before any operation that might trigger compaction (large file reads, workflow launches).",
+    "resume_protocol": "1. Read .waypoint/session-state-{id}.json. 2. Verify checkpoint_commit matches git log. 3. Run test suite to confirm state. 4. Resume from next_step. 5. If tests diverge from snapshot, re-snapshot and adjust slice plan before continuing."
+  },
+
+  "constraints": [
+    "Write .waypoint/session-state-{id}.json after every green-refactor-commit cycle. The state file is the durable memory that survives compaction - treat it as more important than the WIP commit message.",
+    "The session state file must be valid JSON parseable by any agent without context. The next_step field must be specific enough that an agent reading only the state file and the git diff can continue without asking the user.",
+    "Never delete or overwrite a session state file without first committing its contents in a WIP commit. If the file is corrupted, reconstruct from git log and test suite state.",
+    "On resume after compaction: read the state file first, verify the checkpoint commit, run the test suite, then continue. Do not re-plan or re-scope - the decisions array in the state file captures all architectural choices made so far.",
+    "The tenacity budget (15 attempts) is cumulative across compactions. The state file carries attempts_used and recent_levels so the sliding window is not reset by compaction.",
+    "Fable orchestrates dispatch and progress tracking. Opus plans each slice and handles refactor phases. This is not a suggestion - it is the model assignment. Do not fall back to sonnet for planning steps under this override.",
+    "Rotation is suppressed, but the agent must still commit after each green-refactor cycle. The commits are checkpoints, not rotation boundaries. If the agent is replaced (crash, user intervention), the incoming agent reads the state file and continues as if no rotation occurred.",
+    "When a slice hits tenacity Level 3+ (isolate or higher), log it in the state file's recent_levels array. If 5 of the last 10 slices are Level 3+, pause and present the pattern to the user - do not continue even though the override suppresses rotation.",
+    "The .waypoint/ directory is gitignored. Session state files are local-only and ephemeral. They exist to bridge compaction gaps, not as a permanent record. The permanent record is the git history and the Linear issue.",
+    "Before starting a monolithic task, snapshot: (1) the full test suite state, (2) the branch point commit, (3) the Linear issue's current state. These are the rollback anchors if the override needs to be abandoned mid-task.",
+    "If the user says 'stop' or 'pause' during a monolithic task, write the state file, commit WIP, and update the Linear issue before exiting. The task can be resumed from the state file in a future session.",
+    "The auto-detect condition (8+ acceptance criteria, no sub-issues) is a suggestion, not automatic activation. The dispatcher presents the suggestion and waits for user confirmation before applying the override."
+  ]
+}

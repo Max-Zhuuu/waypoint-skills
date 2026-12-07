@@ -34,7 +34,15 @@ while IFS= read -r e; do
   python3 -c "import json; json.load(open('$path'))" 2>/dev/null || fail "plugin.json schemas '$e' is not valid JSON"
 done < <(python3 -c 'import json,sys; [print(s.removeprefix("./")) for s in json.load(open(sys.argv[1])).get("schemas",[])]' "$plugin")
 
-# 4. CI runs on modes directory changes.
+# 4. plugin.json override entries point to valid JSON files.
+while IFS= read -r e; do
+  [[ -z "$e" ]] && continue
+  path="$REPO_ROOT/$e"
+  [[ -f "$path" ]] || fail "plugin.json overrides lists '$e', which does not exist"
+  python3 -c "import json; json.load(open('$path'))" 2>/dev/null || fail "plugin.json overrides '$e' is not valid JSON"
+done < <(python3 -c 'import json,sys; [print(s.removeprefix("./")) for s in json.load(open(sys.argv[1])).get("overrides",[])]' "$plugin")
+
+# 5. CI runs on modes directory changes.
 ci="$REPO_ROOT/.github/workflows/test-skills.yml"
 grep -qF "'modes/**'" "$ci" || fail "test-skills.yml paths miss 'modes/**'"
 grep -qF 'skill-categories.txt' "$ci" || fail "test-skills.yml paths miss 'skill-categories.txt'"
