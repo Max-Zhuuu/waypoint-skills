@@ -327,7 +327,7 @@ def mode_slash_references_exist(modes):
         "adr", "h", "p", "ui", "noodle", "core", "domain", "research",
         "briefs", "agents", "workflows", "compact", "help", "config",
         "scout", "triage", "spec", "build", "review", "ship", "diagnose",
-        "prototype", "extract", "audit", "grill", "breakdown",
+        "prototype", "extract", "audit", "grill",
     }
     mode_names = set(modes.keys())
     command_to_mode = {**KNOWN_COMMANDS}

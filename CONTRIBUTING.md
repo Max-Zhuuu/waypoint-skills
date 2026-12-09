@@ -90,6 +90,18 @@ After Phase 5 completes, deprecated files are deleted.
 Do not add new content to `deprecated/`.
 Do not reference deprecated files from active modes or briefs.
 
+## Git hooks
+
+The repo ships a `.githooks/` directory with a pre-commit hook that runs the fast validation tests (categories, chain, mode invariants).
+To activate it, point Git at the hooks directory:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+This runs automatically on every `git commit`.
+Slow tests (link checking, paper literals, project state) are skipped here and run in CI only.
+
 ## PR process
 
 1. Create a feature branch from `beta`.

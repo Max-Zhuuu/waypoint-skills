@@ -9,6 +9,7 @@
   "requires": [],
   "soft_requires": ["scout"],
   "skippable_when": "never - diagnose has no hard prerequisites and can always be entered directly from a bug report",
+  "brief_loading": "core + domain",
 
   "constraints": [
     "Always reproduce the bug in an end-to-end setting before forming any hypothesis; the reproduction must follow the path an end user would take, not a shortcut through internal APIs or test harnesses.",

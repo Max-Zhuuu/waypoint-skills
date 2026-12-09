@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "Running waypoint pre-commit checks..."
+
+bash tests/test-categories.sh
+bash tests/test-chain.sh
+bash tests/test-mode-invariants.sh
+
+echo "Pre-commit checks passed"

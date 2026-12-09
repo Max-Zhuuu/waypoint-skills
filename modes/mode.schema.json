@@ -16,6 +16,11 @@
       "pattern": "^[a-z][a-z0-9-]*$",
       "description": "Kebab-case mode identifier. Must be unique across all modes."
     },
+    "slash_command": {
+      "type": "string",
+      "pattern": "^/[a-z][-a-z]*$",
+      "description": "User-facing slash command when it differs from the mode ID (e.g., /grill-me for mode grill)."
+    },
     "purpose": {
       "type": "string",
       "description": "One-line description of what this mode does and when to use it."
