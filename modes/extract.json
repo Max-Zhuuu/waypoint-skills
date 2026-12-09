@@ -16,7 +16,7 @@
     ]
   },
   "requires": [],
-  "soft_requires": ["scout"],
+  "soft_requires": ["scout", "build"],
   "brief_loading": "core + research (core required for token prefix, font stack, component recipes, control sizes; research for Mobbin/shadcn patterns from prior prototype exploration)",
   "constraints": [
     "Never write a CSS value from memory, spec prose, or approximation. Every font-size, padding, gap, color, border-radius, box-shadow, background, line-height, letter-spacing, and max-width must come from get_computed_styles or get_jsx called in this session against the Paper file. If a value was not extracted, go back and extract it before using it.",

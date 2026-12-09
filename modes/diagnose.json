@@ -15,7 +15,7 @@
     ]
   },
   "requires": [],
-  "soft_requires": ["scout"],
+  "soft_requires": ["scout", "review"],
   "skippable_when": "never - diagnose has no hard prerequisites and can always be entered directly from a bug report",
   "brief_loading": "core + domain",
 
