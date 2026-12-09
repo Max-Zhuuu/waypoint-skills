@@ -29,6 +29,7 @@ Hard prerequisite: `grill` (decisions must exist before speccing)
 - Dependency graph must be a DAG
 - Linear issues follow the team's enforced template
 - Labels follow mutual exclusion rules from linear_profile
+- Execution Brief is a required output (edge case matrix, coverage trace, autonomy/complexity tags, Not Investigated section)
 
 ## Model
 
@@ -36,8 +37,8 @@ Opus orchestrator.
 
 ## Exit
 
-Linear issues with correct labels/projects/estimates, dependency graph verified.
-Run `/build` to implement the first slice.
+Linear issues with correct labels/projects/estimates, dependency graph verified, Execution Brief written.
+Run `/tdd` to implement the first slice.
 
 ## Mode reference
 

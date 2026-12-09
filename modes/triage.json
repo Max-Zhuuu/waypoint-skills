@@ -5,6 +5,15 @@
   "model": "sonnet",
   "agent_type": "orchestrator",
   "invocable": "direct_only",
+  "on_entry": {
+    "create_tasks": [
+      "Verify briefs are fresh",
+      "Read backlog from Linear",
+      "Cross-reference with codebase state",
+      "Classify readiness and order by priority",
+      "Recommend mode chains"
+    ]
+  },
   "requires": [],
   "soft_requires": ["scout"],
   "brief_loading": "core + domain (reads tier to determine which integrations to query; reads linear_profile for label taxonomy and consistency rules)",

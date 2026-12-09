@@ -5,6 +5,14 @@
   "model": "opus",
   "agent_type": "reviewer",
   "invocable": "direct_only",
+  "on_entry": {
+    "create_tasks": [
+      "Load brief context",
+      "Scan for context rot",
+      "Cross-reference docs with code",
+      "Report stale references"
+    ]
+  },
   "requires": [],
   "soft_requires": ["scout"],
   "brief_loading": "core + domain + all task briefs in scope. Unlike review mode (which strips task context), audit mode needs full context to detect drift between task briefs and reality.",

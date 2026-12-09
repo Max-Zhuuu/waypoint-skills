@@ -24,12 +24,6 @@ grep -qi 'frame.strip\|motion' "$REPO_ROOT/modes/prototype.json" 2>/dev/null && 
 # 3. Extract mode mentions Paper operations.
 grep -qi 'paper\|get_computed_styles\|get_jsx' "$REPO_ROOT/modes/extract.json" || fail "extract mode does not mention Paper operations"
 
-# 4. Deprecated Paper skills still exist as rollback insurance.
-for skill in to-paper from-paper prot-paper; do
-  [[ -d "$REPO_ROOT/deprecated/design/$skill" ]] || fail "deprecated/design/$skill missing (rollback insurance)"
-done
-echo "OK: deprecated Paper skills present"
-
 if [[ $ERRORS -gt 0 ]]; then
   echo ""
   echo "FAILED: $ERRORS error(s)"

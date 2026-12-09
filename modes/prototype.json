@@ -6,8 +6,17 @@
   "agent_type": "orchestrator",
   "invocable": "dispatch",
   "opus_steps": ["variant_strategy", "variant_review"],
+  "on_entry": {
+    "create_tasks": [
+      "Load brief context",
+      "Create variant branches",
+      "Build each variant in Paper",
+      "Wire to variant switcher for comparison"
+    ]
+  },
   "requires": [],
   "soft_requires": ["scout"],
+  "brief_loading": "core + domain + research",
   "constraints": [
     "Every section must show a real interactive concept - never a static box with placeholder text; even empty states, error states, and loading states get a real interaction model, not a gray rectangle with a label.",
     "No all-caps eyebrow labels or small-caps overlines above headings; the heading itself does the work, and hierarchy comes from interaction density and typographic weight, not decorative labels.",

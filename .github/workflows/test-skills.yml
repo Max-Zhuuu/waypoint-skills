@@ -12,6 +12,9 @@ on:
       - 'in-progress/**'
       - 'tests/**'
       - 'scripts/**'
+      - 'schemas/**'
+      - 'tools/**'
+      - 'adapters/**'
       - '.claude-plugin/**'
 
 jobs:
@@ -41,3 +44,27 @@ jobs:
 
       - name: Check project state discovery
         run: bash tests/test-project-state.sh
+
+      - name: Check mode invariants
+        run: bash tests/test-mode-invariants.sh
+
+      - name: Check naming consistency
+        run: bash tests/test-naming.sh
+
+      - name: Check engagement declarations
+        run: bash tests/test-engagement.sh
+
+      - name: Check enterprise capabilities
+        run: bash tests/test-enterprise.sh
+
+      - name: Check line budgets
+        run: bash tests/test-line-budget.sh
+
+      - name: Check process doc references
+        run: bash tests/test-process-docs.sh
+
+      - name: Install jsonschema
+        run: pip install jsonschema
+
+      - name: Validate JSON schemas
+        run: bash tests/test-schema-validation.sh

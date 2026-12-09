@@ -6,12 +6,22 @@
   "agent_type": "orchestrator",
   "invocable": "dispatch",
   "opus_steps": ["criteria_extraction"],
+  "on_entry": {
+    "create_tasks": [
+      "Load grilled requirements",
+      "Write acceptance criteria per feature",
+      "Decompose into implementation slices",
+      "Build edge case matrix",
+      "Write execution brief with coverage trace"
+    ]
+  },
   "requires": ["grill"],
   "soft_requires": [],
   "skippable_when": "Linear issue already has acceptance criteria checkboxes AND the issue was created by a prior spec run (check for agent notes block)",
   "brief_loading": "core + domain (domain required: cannot write accurate acceptance criteria or validate API contracts without knowing current API surface and data shapes)",
   "constraints": [
     "Read the linear_profile from brief/domain.md before creating any issue; if no profile exists for the target team, halt and ask the user rather than inventing a template.",
+    "When user-invoked (not dispatched by triage or another mode), if any acceptance criterion is ambiguous, the requirements have gaps that would cause spec drift, or edge cases are not enumerable from the given context, invoke /grill-me before writing acceptance criteria. Skip this check when dispatched, since the dispatcher has already validated readiness.",
     "Enforce the team's issue_template on every issue created: all required description_sections must appear in order, and no section may be omitted even if its content is 'N/A'.",
     "Every issue must carry at least the required_labels defined in the team's linear_profile; Type and Layer are the minimum for any team, but check the profile for additional required groups.",
     "When a label group is marked mutual_exclusion in the profile, never assign more than one label from that group to a single issue; if the slice genuinely spans two types, split it into two issues.",
@@ -34,15 +44,7 @@
     "Order slices so that infrastructure and data-model slices come first, UI integration slices come second, and polish/edge-case slices come last; this minimizes rework from late-discovered constraints.",
     "When the feature is workflow-shaped (N homogeneous units validated against a source of truth), include a Parallelization Plan section: unit definition, count, shared vs isolated state, source of truth, and success metric.",
     "Size each slice to roughly one green-refactor cycle in build mode; if a slice requires more than 3-4 acceptance criteria checkboxes, it is likely too large and should be split further.",
-    "Never decompose by file - decompose by task type or concern. A slice titled 'replace Button in AdminPage.vue' is wrong; a slice titled 'replace all inline buttons with shared Button component' that lists the 12 affected files is right. Per-file slices create per-file agents in build mode, burning 5-10x the tokens for the same work.",
-    "When a task involves applying the same transformation across many files (component replacement, API migration, token rename, import update), that entire transformation is one slice regardless of file count. The slice's acceptance criteria describe the pattern, and the agent notes list every affected file. Build mode then assigns the slice to a single agent that applies the pattern across all files.",
-    "Homogeneous-transform detection: if 60%+ of the files in a task need the same kind of change (same import replaced, same component swapped, same API call updated), merge those files into a single 'apply pattern X' slice. Remaining heterogeneous files get their own slice only if they need genuinely different reasoning.",
     "Estimates are optional and should reflect relative sizing (Small/Medium/Large), not hours; set them only when the grill decisions log includes enough technical detail to estimate meaningfully.",
-    "When the grill produced an exploration matrix (3+ variants, architecture-affecting, or expensive to reverse), include the matrix in the spec's agent notes and reference it from the relevant acceptance criteria.",
-    "Generate the exploration matrix BEFORE dispatching any exploration agents; the matrix defines axes, variants, and convergence criteria so that exploration is bounded, not open-ended.",
-    "For simple A/B explorations (two variants, easily reversible), skip the full matrix schema and use inline comparison in the issue description instead.",
-    "When the grill surfaced new domain terms, add them to the project glossary before writing acceptance criteria that use those terms; criteria using undefined terms are ambiguous by definition.",
-    "When the grill produced architecture decisions (ADRs), reference them by ID in the relevant issue's description so reviewers can trace why a particular approach was chosen.",
     "If a slice touches an API contract (openapi.json or engine-endpoints.json), note in the acceptance criteria which contract fields are affected and whether the backend change must land first.",
     "For cross-team issues (e.g., MAP and MAX), apply the profile_precedence rules: primary team owns the template, labels are the union of both teams' required labels, and ambiguity falls back to the project owner.",
     "Never create issues in a team you do not have confirmed write access to; if a blocking dependency lives in another team, create a placeholder issue in the accessible team and flag the cross-team need.",
@@ -50,13 +52,21 @@
     "Log each decision from the grill output that influenced a slice boundary or acceptance criterion, so that build-mode agents can trace why a criterion exists without re-running the grill.",
     "When the spec changes scope boundaries (what is in vs out), update the project scope document if one exists; do not create scope documents preemptively.",
     "Open questions from the grill that remain unresolved go into an Open Questions section in the parent issue, with the person to ask and a deadline; they are not blockers but must be tracked.",
-    "Output a summary of all created/updated issues with their identifiers, titles, and blocking relationships so the user can review the full graph before build mode begins."
+    "When making scope decisions, priority calls, or behavior interpretations that are not explicitly stated in the requirements, log the assumption as a Linear comment on the active issue in this format: **Assumption**: [what was assumed] | **Rationale**: [why this interpretation] | **Risk if wrong**: [what breaks]. These assumptions become input for downstream modes.",
+    "Output a summary of all created/updated issues with their identifiers, titles, and blocking relationships so the user can review the full graph before build mode begins.",
+    "After completing slice decomposition, produce an Execution Brief section in the Linear issue (>>> Execution Brief collapsible block) containing: edge case matrix (zero/one/max boundaries per acceptance criterion, intersection cases between criteria, risk level per case), bidirectional coverage trace (each criterion maps to slices, each slice maps back to criteria - gaps are defects), autonomy tag (afk or hitl) and complexity tag (S/M/L) per slice, and a Not Investigated section listing assumptions, deferred questions, and areas not explored. The Not Investigated section is never empty - if you think everything was investigated, you have not thought hard enough.",
+    "Store a SHA-256 content hash of the acceptance criteria checkbox lines in the agent notes block of the Linear issue after writing the Execution Brief. Format: hex-encoded, key 'spec_content_hash'. This enables downstream modes to detect spec drift.",
+    "When setting issue status, look up the team's linear-profile.json status_mapping first. Use the mapped name, never hardcode 'In Review' or 'Code Review' directly.",
+    "Before applying the broken-down label, verify it exists on the target Linear team. If absent, create it via save_issue_label with color #0ea5e9 and description 'Spec decomposition complete - execution brief ready for build'.",
+    "Follow the dispatch protocol in modes/references/dispatch-protocol.md for slice decomposition, agent chunking, and homogeneous-transform detection.",
+    "Follow the exploration protocol in modes/references/exploration-protocol.md for exploration matrix handling, grill decision traceability, domain term integration, and open question tracking."
   ],
+  "on_exit": { "add_labels": ["broken-down"] },
   "exploration_matrix": {
     "required_when": "3+ variants OR affects architecture OR expensive to reverse",
     "not_required": "Simple A/B explorations use inline comparison without full matrix schema",
     "format": "{ target: string, axes: string[], variants: object[], convergence_criteria: string }",
     "rule": "When required, generate matrix BEFORE dispatching exploration agents."
   },
-  "output": "Linear issues with correct labels/projects/estimates, dependency graph verified as DAG, decisions traced to grill output"
+  "output": "Linear issues with correct labels/projects/estimates, dependency graph verified as DAG, decisions traced to grill output, Execution Brief written with edge case matrix and coverage trace, spec content hash stored"
 }

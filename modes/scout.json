@@ -5,6 +5,14 @@
   "model": "sonnet",
   "agent_type": "executor",
   "invocable": "direct_only",
+  "on_entry": {
+    "create_tasks": [
+      "Scan git log and project structure",
+      "Build core brief (project identity)",
+      "Build domain brief (business rules)",
+      "Update brief-meta.json with hashes"
+    ]
+  },
   "requires": [],
   "constraints": [
     "Extract brief content from source code, config files, and schema definitions - never from maintained docs like README or CLAUDE.md that may be stale or aspirational rather than factual.",
@@ -28,11 +36,6 @@
     "linear_profile in domain.md must include the team's label groups, mutual exclusion rules, required labels, issue template sections, and consistency rules so that spec mode can enforce them without re-discovering them.",
     "Task briefs (task-{id}.md) are built per invocation and are session-scoped; they are not scout's responsibility to maintain across sessions, but scout must ensure core and domain briefs are fresh before a task brief is built on top of them.",
     "When multiple agents work the same task concurrently, each gets its own task-{id}-{agent}.md; scout does not create these - the dispatching mode does - but scout must document the naming convention in brief-meta.json so agents can discover siblings.",
-    "Research cache (research.md) is pull-based: scout populates it only when prototype or extract mode explicitly requests patterns, never eagerly on session start.",
-    "On every research cache refresh, check the file size first; if it exceeds 2.5k tokens, prune before appending new content.",
-    "Pruning priority: first remove entries whose linked Linear issues have status Done or Cancelled, then merge duplicate patterns that describe the same interaction class, then prefer entries annotated with '## Referenced: N' where N > 0 (entries actually used by shipped components).",
-    "Research sources are: Mobbin MCP (search_screens), shadcn/ui component patterns, Google Material Design 3, Apple HIG, Twenty CRM (open-source B2B reference), Linear (B2B SaaS reference), and existing codebase patterns; search on demand, never bulk-prefetch.",
-    "Store only research patterns that were actually used in a shipped component; speculative patterns that were explored but rejected should be removed in the next prune cycle.",
     "After writing or updating any brief file, immediately update brief-meta.json with: source_commit_hashes (git commit hash of each source file read), content_hash (SHA-256 hex digest of the brief file content), and build_timestamp (ISO 8601).",
     "If a brief write succeeds but the brief-meta.json update fails (e.g. disk full, permission error), delete the brief file rather than leaving an untracked brief that staleness detection cannot see.",
     "Brief content follows append-with-supersession discipline: new entries that contradict existing ones must reference and explicitly supersede the old entry with a '[supersedes: entry-N]' marker; never silently overwrite.",
@@ -47,7 +50,8 @@
     "If tier detection is ambiguous (e.g. CI config exists but is disabled, or Linear MCP is configured but the token is expired), set tier to the lower value and add a 'tier_ambiguity' note in core.md explaining what was found, so the user can correct it.",
     "Context graph: brief files reference each other via [[wikilinks]] (e.g. core.md links to domain.md sections, task briefs link to the core and domain sections they depend on). Scout maintains these links when writing or refreshing any brief. When a brief is updated, check that all inbound [[links]] from other briefs still resolve; broken links indicate context rot that downstream modes will silently ignore.",
     "When refreshing a brief, update the [[references]] section at the bottom of each brief file listing which other briefs and source files it depends on. This creates a traversable dependency graph that the audit mode can walk to detect orphaned or stale context.",
-    "On brief refresh, emit a one-line context graph diff to brief-meta.json under a 'graph_edges' key: an array of {from, to, type} objects where type is 'source' (brief depends on source file), 'brief' (brief depends on another brief), or 'external' (brief depends on sibling repo or MCP). This enables the audit mode to detect drift without re-reading every brief."
+    "On brief refresh, emit a one-line context graph diff to brief-meta.json under a 'graph_edges' key: an array of {from, to, type} objects where type is 'source' (brief depends on source file), 'brief' (brief depends on another brief), or 'external' (brief depends on sibling repo or MCP). This enables the audit mode to detect drift without re-reading every brief.",
+    "Follow the research protocol in modes/references/research-protocol.md for research cache population, pruning priority, approved sources, and retention rules."
   ],
   "environment": [
     "git (commit hash comparison for staleness detection)",

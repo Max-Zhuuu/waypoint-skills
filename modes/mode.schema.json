@@ -16,6 +16,11 @@
       "pattern": "^[a-z][a-z0-9-]*$",
       "description": "Kebab-case mode identifier. Must be unique across all modes."
     },
+    "slash_command": {
+      "type": "string",
+      "pattern": "^/[a-z][-a-z]*$",
+      "description": "User-facing slash command when it differs from the mode ID (e.g., /grill-me for mode grill)."
+    },
     "purpose": {
       "type": "string",
       "description": "One-line description of what this mode does and when to use it."
@@ -105,6 +110,35 @@
     "tenacity_override": {
       "type": "string",
       "description": "Named override profile from overrides/*.json that modifies tenacity budget, rotation policy, model routing, and compaction-survival behavior for this mode invocation."
+    },
+    "on_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "require_labels": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Labels that must be present on the issue before this mode runs. Missing labels trigger prerequisite mode or user confirmation."
+        },
+        "create_tasks": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Task checklist items created on mode entry for progress visibility. Each string becomes a /tasks item."
+        }
+      },
+      "description": "Gate checks and setup actions performed when a mode is entered."
+    },
+    "on_exit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "add_labels": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Labels to add to the issue when this mode completes successfully."
+        }
+      },
+      "description": "Actions performed after mode execution completes successfully."
     },
     "output": {
       "type": "string",

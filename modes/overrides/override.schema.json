@@ -157,6 +157,11 @@
               "type": "string",
               "enum": ["worktree", "main_checkout", "scratchpad"],
               "description": "Where session state files live relative to the worktree."
+            },
+            "open_questions": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "Unresolved design questions about worktree behavior for this override."
             }
           },
           "description": "Worktree management policy for isolated long-running work."
