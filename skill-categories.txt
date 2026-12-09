@@ -1,7 +1,5 @@
-# Skill categories in waypoint v4 format (mode JSON definitions).
+# Skill categories in waypoint v5 format.
 # One directory per line. Tests, sync scripts and CI read this list.
-# third-party/ holds external wrappers: synced and listed in plugin.json
-# but not run through mode schema tests.
-# deprecated/ holds v3 files kept as rollback insurance through Phase 5.
+# third-party/ holds external wrappers: synced but not run through mode schema tests.
 modes
 in-progress

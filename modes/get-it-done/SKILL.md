@@ -49,6 +49,9 @@ On resume (new session or post-compaction):
 - Tenacity sliding window still applies: 5 of last 10 slices at Level 3+ pauses for user
 - 8-hour max for overnight runs
 - Review findings: critical/major auto-fixed, minor batched for user
+- Every commit message and PR must reference its Linear issue (e.g., MAP-123)
+- Every PR description must include a `Linear: MAP-123` line linking to the issue
+- Update the Linear issue status as slices complete and on PR open/merge
 
 ## Override reference
 
