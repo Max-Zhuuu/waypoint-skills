@@ -73,11 +73,11 @@ On exit, applies the `in-review` label.
 **7. Ship opens the PR** (`/ship`).
 Checks for the `in-review` label, pushes, opens the PR, watches CI.
 
-**Parallel tracks** run independently of the main chain:
-- **Diagnose** (`/diagnose`) enters directly for bugs - reproduce, isolate, fix.
+**Parallel tracks** rejoin the main chain at build:
+- **Diagnose** (`/diagnose`) enters directly for bugs - reproduce, isolate, fix - then flows through review and ship.
 - **Prototype** (`/prototype`) explores design variants in Paper before committing to one.
-- **Extract** (`/from-paper`) pulls pixel-accurate components from Paper into code.
-- **Audit** (`/audit`) scans for context rot and stale references.
+- **Extract** (`/from-paper`) pulls pixel-accurate components from Paper into code, then feeds into build for tests and a PR.
+- **Audit** (`/audit`) scans for context rot and stale references. Findings feed into build for fixes.
 
 ## Mode chain
 
@@ -110,6 +110,9 @@ graph LR
     review -->|"add: in-review"| ship
 
     prototype --> extract
+    extract -->|feeds| build
+    audit -->|findings| build
+    diagnose -->|fix| review
 
     style spec fill:#0ea5e9,color:#fff
     style build fill:#0ea5e9,color:#fff

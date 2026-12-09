@@ -14,7 +14,7 @@
     ]
   },
   "requires": [],
-  "soft_requires": ["scout"],
+  "soft_requires": ["scout", "build"],
   "brief_loading": "core + domain + all task briefs in scope. Unlike review mode (which strips task context), audit mode needs full context to detect drift between task briefs and reality.",
 
   "constraints": [
