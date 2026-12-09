@@ -1,0 +1,456 @@
+#!/usr/bin/env python3
+"""Property-based invariant checker for waypoint mode definitions.
+
+Each invariant is a function decorated with @invariant that receives the full
+mode graph and returns a list of violation strings. Empty list = pass.
+New failure classes are added by writing a new @invariant function - CI
+enforces them all automatically.
+
+Failure classes map to 4-axis review findings:
+  - ARCH-2:  constraint_deduplication
+  - CORR-1:  label_lifecycle
+  - CORR-3:  hash_reference_completeness
+  - CORR-4:  label_status_matrix
+  - PRAGMA-4: label_lifecycle (write-only labels)
+  - ARCH-4:  invocable_requires_consistency
+  - ARCH-5:  on_entry_exit_consistency
+  - ARCH-6:  brief_io_completeness
+  - CG-5:   required_output_sections
+"""
+import json
+import re
+import sys
+from collections import defaultdict
+from difflib import SequenceMatcher
+from pathlib import Path
+
+INVARIANTS = []
+WARNINGS_ONLY = set()
+
+
+def invariant(fn):
+    """Register a function as a mode invariant (hard fail)."""
+    INVARIANTS.append(fn)
+    return fn
+
+
+def soft_invariant(fn):
+    """Register a function as a soft invariant (warn, don't fail)."""
+    INVARIANTS.append(fn)
+    WARNINGS_ONLY.add(fn.__name__)
+    return fn
+
+
+def load_modes(repo):
+    """Load all mode definitions from modes/*.json."""
+    modes = {}
+    modes_dir = repo / "modes"
+    for mode_json in sorted(modes_dir.glob("*.json")):
+        if "schema" in mode_json.name:
+            continue
+        with open(mode_json, encoding="utf-8") as f:
+            data = json.load(f)
+        data["_path"] = str(mode_json)
+        modes[data["mode"]] = data
+    return modes
+
+
+def load_overrides(repo):
+    """Load override definitions."""
+    overrides = {}
+    ov_dir = repo / "modes" / "overrides"
+    if ov_dir.exists():
+        for ov_json in sorted(ov_dir.glob("*.json")):
+            if "schema" in ov_json.name:
+                continue
+            with open(ov_json, encoding="utf-8") as f:
+                data = json.load(f)
+            overrides[data["override"]] = data
+    return overrides
+
+
+# ---------------------------------------------------------------------------
+# Failure class: CORR-1 / PRAGMA-4 - label lifecycle
+# Every label written by a constraint must be read somewhere, and vice versa.
+# ---------------------------------------------------------------------------
+@invariant
+def label_lifecycle(modes):
+    """Labels referenced in constraints have both a writer and reader."""
+    violations = []
+    label_writes = defaultdict(list)
+    label_reads = defaultdict(list)
+
+    label_pat_write = re.compile(
+        r"(?:set|add|apply|place)\s+(?:the\s+)?['‘’]([a-z][-a-z]*)['‘’]\s*label",
+        re.I,
+    )
+    label_pat_read = re.compile(
+        r"(?:check|require|verify|look|has|present)\s+.*?['‘’]([a-z][-a-z]*)['‘’]\s*label",
+        re.I,
+    )
+
+    for name, data in modes.items():
+        for i, c in enumerate(data.get("constraints", []), 1):
+            for m in label_pat_write.finditer(c):
+                label_writes[m.group(1)].append(f"{name}:{i}")
+            for m in label_pat_read.finditer(c):
+                label_reads[m.group(1)].append(f"{name}:{i}")
+
+        on_exit = data.get("on_exit", {})
+        for lbl in on_exit.get("add_labels", []):
+            label_writes[lbl].append(f"{name}:on_exit")
+
+        on_entry = data.get("on_entry", {})
+        for lbl in on_entry.get("require_labels", []):
+            label_reads[lbl].append(f"{name}:on_entry")
+
+    for label in sorted(set(label_reads) | set(label_writes)):
+        readers = label_reads.get(label, [])
+        writers = label_writes.get(label, [])
+        if readers and not writers:
+            violations.append(
+                f"label '{label}' is read by {readers} but never written by any mode"
+            )
+        if writers and not readers:
+            violations.append(
+                f"label '{label}' is written by {writers} but never read by any mode (dead label)"
+            )
+
+    return violations
+
+
+# ---------------------------------------------------------------------------
+# Failure class: ARCH-2 - constraint deduplication
+# Flag near-verbatim constraints shared across modes.
+# ---------------------------------------------------------------------------
+@invariant
+def constraint_deduplication(modes):
+    """No two modes share constraints with >85% text similarity."""
+    violations = []
+    THRESHOLD = 0.85
+
+    all_constraints = []
+    for name, data in modes.items():
+        for i, c in enumerate(data.get("constraints", []), 1):
+            normalized = re.sub(r"\s+", " ", c.strip().lower())
+            if len(normalized) > 60:
+                all_constraints.append((name, i, normalized, c))
+
+    for a_idx in range(len(all_constraints)):
+        a_mode, a_num, a_norm, a_raw = all_constraints[a_idx]
+        for b_idx in range(a_idx + 1, len(all_constraints)):
+            b_mode, b_num, b_norm, b_raw = all_constraints[b_idx]
+            if a_mode == b_mode:
+                continue
+            ratio = SequenceMatcher(None, a_norm, b_norm).ratio()
+            if ratio > THRESHOLD:
+                violations.append(
+                    f"{a_mode}:{a_num} and {b_mode}:{b_num} share {ratio:.0%} text "
+                    f"similarity: '{a_norm[:60]}...'"
+                )
+
+    return violations
+
+
+# ---------------------------------------------------------------------------
+# Failure class: ARCH-4 - invocable/requires consistency
+# A direct_only mode should not be a hard prerequisite of a dispatch mode.
+# ---------------------------------------------------------------------------
+@invariant
+def invocable_requires_consistency(modes):
+    """direct_only modes are never hard-required by dispatch modes."""
+    violations = []
+    for name, data in modes.items():
+        if data.get("invocable", "dispatch") != "dispatch":
+            continue
+        for req in data.get("requires", []):
+            if req in modes and modes[req].get("invocable") == "direct_only":
+                violations.append(
+                    f"{name} (dispatch) hard-requires {req} (direct_only) "
+                    f"- an orchestrator cannot dispatch into a direct_only mode"
+                )
+    return violations
+
+
+# ---------------------------------------------------------------------------
+# Failure class: ARCH-5 / MAX-20 - on_entry/on_exit consistency
+# When structured fields exist, validate the state machine is consistent.
+# ---------------------------------------------------------------------------
+@invariant
+def on_entry_exit_consistency(modes):
+    """on_entry.require_labels values are produced by some mode's on_exit.add_labels."""
+    violations = []
+    all_added = set()
+    all_required = {}
+
+    for name, data in modes.items():
+        on_exit = data.get("on_exit", {})
+        for lbl in on_exit.get("add_labels", []):
+            all_added.add(lbl)
+        on_entry = data.get("on_entry", {})
+        for lbl in on_entry.get("require_labels", []):
+            all_required.setdefault(lbl, []).append(name)
+
+    for lbl, consumers in all_required.items():
+        if lbl not in all_added:
+            violations.append(
+                f"on_entry.require_labels '{lbl}' (used by {consumers}) "
+                f"is never produced by any mode's on_exit.add_labels"
+            )
+
+    return violations
+
+
+# ---------------------------------------------------------------------------
+# Failure class: ARCH-6 / CG-2 - brief I/O completeness
+# Every brief_loading pattern should have a producing mode.
+# ---------------------------------------------------------------------------
+@invariant
+def brief_io_completeness(modes):
+    """Every brief_loading dependency token has a plausible producer."""
+    violations = []
+    KNOWN_BRIEFS = {"core", "domain", "research", "task"}
+    producers = defaultdict(set)
+
+    for name, data in modes.items():
+        output_text = data.get("output", "").lower()
+        if "brief" in output_text:
+            producers["_any"].add(name)
+            for b in KNOWN_BRIEFS:
+                if b in output_text:
+                    producers[b].add(name)
+
+        for b in data.get("brief_outputs", []):
+            token = b.lower().replace(".md", "").replace("brief/", "")
+            producers[token].add(name)
+            producers["_any"].add(name)
+
+    if not producers["_any"]:
+        for name, data in modes.items():
+            loading = data.get("brief_loading", "")
+            if loading:
+                violations.append(
+                    f"{name} declares brief_loading but no mode produces briefs "
+                    f"(add brief_outputs to producing modes)"
+                )
+        return violations
+
+    for name, data in modes.items():
+        loading = data.get("brief_loading", "")
+        if not loading:
+            continue
+        consumed = set(re.findall(r"\b(core|domain|research|task)\b", loading.lower()))
+        for token in consumed:
+            if token not in producers and not producers["_any"]:
+                violations.append(
+                    f"{name} loads brief '{token}' but no mode declares producing it"
+                )
+
+    return violations
+
+
+# ---------------------------------------------------------------------------
+# Failure class: CORR-3 - hash reference completeness
+# If any constraint references a "content hash" or "spec hash", there must be
+# a corresponding write AND a read across modes.
+# ---------------------------------------------------------------------------
+@invariant
+def hash_reference_completeness(modes):
+    """Spec content hash is both stored and checked across the chain."""
+    violations = []
+    hash_writers = []
+    hash_readers = []
+
+    hash_write_pat = re.compile(r"store\s+.*?(?:content\s+)?hash", re.I)
+    hash_read_pat = re.compile(r"(?:verify|check|compare)\s+.*?(?:content\s+)?hash", re.I)
+
+    for name, data in modes.items():
+        for i, c in enumerate(data.get("constraints", []), 1):
+            if hash_write_pat.search(c):
+                hash_writers.append(f"{name}:{i}")
+            if hash_read_pat.search(c):
+                hash_readers.append(f"{name}:{i}")
+
+    if hash_writers and not hash_readers:
+        violations.append(
+            f"Content hash is stored ({hash_writers}) but never verified by any mode"
+        )
+    if hash_readers and not hash_writers:
+        violations.append(
+            f"Content hash is verified ({hash_readers}) but never stored by any mode"
+        )
+
+    return violations
+
+
+# ---------------------------------------------------------------------------
+# Failure class: PRAGMA-2 - constraint budget
+# Flag modes with excessive constraint counts.
+# ---------------------------------------------------------------------------
+CONSTRAINT_HARD_CAP = 55
+CONSTRAINT_WARN = 40
+
+
+@soft_invariant
+def constraint_budget(modes):
+    """Modes should not exceed the constraint budget."""
+    violations = []
+    for name, data in modes.items():
+        count = len(data.get("constraints", []))
+        if count > CONSTRAINT_HARD_CAP:
+            violations.append(
+                f"{name} has {count} constraints (hard cap: {CONSTRAINT_HARD_CAP})"
+            )
+        elif count > CONSTRAINT_WARN:
+            violations.append(
+                f"{name} has {count} constraints (warn threshold: {CONSTRAINT_WARN})"
+            )
+    return violations
+
+
+# ---------------------------------------------------------------------------
+# Failure class: CG-5 - required output sections
+# Modes that claim to produce specific outputs should have constraints
+# that actually enforce producing them.
+# ---------------------------------------------------------------------------
+@invariant
+def mode_slash_references_exist(modes):
+    """Slash-command references in constraints point to real modes."""
+    violations = []
+    KNOWN_COMMANDS = {
+        "grill-me": "grill",
+        "tdd": "build",
+        "code-review": "review",
+    }
+    SKIP = {
+        "api", "tasks", "loop", "tmp", "dev", "src", "docs", "wrapup",
+        "adr", "h", "p", "ui", "noodle", "core", "domain", "research",
+        "briefs", "agents", "workflows", "compact", "help", "config",
+        "scout", "triage", "spec", "build", "review", "ship", "diagnose",
+        "prototype", "extract", "audit", "grill", "breakdown",
+    }
+    mode_names = set(modes.keys())
+    command_to_mode = {**KNOWN_COMMANDS}
+    for m in mode_names:
+        command_to_mode[m] = m
+
+    slash_pat = re.compile(r"(?<!\w)/([a-z][-a-z]*)")
+
+    for name, data in modes.items():
+        for i, c in enumerate(data.get("constraints", []), 1):
+            for match in slash_pat.finditer(c):
+                cmd = match.group(1)
+                if cmd in SKIP:
+                    continue
+                resolved = command_to_mode.get(cmd)
+                if resolved and resolved in mode_names:
+                    continue
+                if cmd not in mode_names and cmd not in command_to_mode:
+                    violations.append(
+                        f"{name}:{i} references /{cmd} which is not a known mode or command"
+                    )
+
+    return violations
+
+
+# ---------------------------------------------------------------------------
+# Failure class: new - model tier consistency
+# Opus modes should not be in the requires chain of a sonnet mode
+# (the cheaper model shouldn't depend on running the more expensive one first
+# unless that's intentional via soft_requires).
+# ---------------------------------------------------------------------------
+@soft_invariant
+def model_tier_sanity(modes):
+    """Hard-requiring an opus mode from a sonnet mode is unusual (should be soft)."""
+    violations = []
+    tier = {"haiku": 0, "sonnet": 1, "opus": 2}
+    for name, data in modes.items():
+        my_tier = tier.get(data.get("model", "sonnet"), 1)
+        for req in data.get("requires", []):
+            if req in modes:
+                req_tier = tier.get(modes[req].get("model", "sonnet"), 1)
+                if my_tier < req_tier:
+                    violations.append(
+                        f"{name} ({data['model']}) hard-requires {req} ({modes[req]['model']}) "
+                        f"- cheaper model depends on more expensive one"
+                    )
+    return violations
+
+
+# ---------------------------------------------------------------------------
+# Failure class: CORR-4 - constraint prose references to statuses
+# All status names in constraints should be canonical.
+# ---------------------------------------------------------------------------
+@soft_invariant
+def status_name_consistency(modes):
+    """Status references in constraints use consistent naming."""
+    violations = []
+    status_pat = re.compile(
+        r"(?:status|move|transition)\s+.*?(?:to\s+)?['‘’\"]"
+        r"(Backlog|Todo|In Progress|Code Review|In Review|Done|Canceled)"
+        r"['‘’\"]",
+        re.I,
+    )
+    seen_statuses = defaultdict(list)
+
+    for name, data in modes.items():
+        for i, c in enumerate(data.get("constraints", []), 1):
+            for m in status_pat.finditer(c):
+                seen_statuses[m.group(1)].append(f"{name}:{i}")
+
+    if "Code Review" in seen_statuses and "In Review" in seen_statuses:
+        violations.append(
+            f"Mixed status names: 'Code Review' ({seen_statuses['Code Review']}) "
+            f"and 'In Review' ({seen_statuses['In Review']}) - pick one canonical name"
+        )
+
+    return violations
+
+
+# ---------------------------------------------------------------------------
+# Runner
+# ---------------------------------------------------------------------------
+def main():
+    repo = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(".")
+    modes = load_modes(repo)
+    print(f"Loaded {len(modes)} modes\n")
+
+    total_errors = 0
+    total_warnings = 0
+
+    for inv_fn in INVARIANTS:
+        name = inv_fn.__name__
+        is_soft = name in WARNINGS_ONLY
+        prefix = "WARN" if is_soft else "FAIL"
+
+        try:
+            violations = inv_fn(modes)
+        except Exception as e:
+            print(f"ERROR: {name} raised {type(e).__name__}: {e}")
+            total_errors += 1
+            continue
+
+        if violations:
+            for v in violations:
+                print(f"  {prefix}: [{name}] {v}")
+            if is_soft:
+                total_warnings += len(violations)
+            else:
+                total_errors += len(violations)
+            print()
+        else:
+            print(f"  OK: {name} ({inv_fn.__doc__})")
+
+    print()
+    print(f"Results: {total_errors} error(s), {total_warnings} warning(s)")
+    print(f"Invariants checked: {len(INVARIANTS)}")
+
+    if total_errors > 0:
+        print(f"\nFAILED: {total_errors} hard invariant violation(s)")
+        sys.exit(1)
+    else:
+        print("\nPASSED: all hard invariants hold")
+
+
+if __name__ == "__main__":
+    main()

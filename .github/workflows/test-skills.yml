@@ -41,3 +41,6 @@ jobs:
 
       - name: Check project state discovery
         run: bash tests/test-project-state.sh
+
+      - name: Check mode invariants
+        run: bash tests/test-mode-invariants.sh
