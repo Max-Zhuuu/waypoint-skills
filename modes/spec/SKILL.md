@@ -37,7 +37,7 @@ Opus orchestrator.
 ## Exit
 
 Linear issues with correct labels/projects/estimates, dependency graph verified.
-Run `/build` to implement the first slice.
+Run `/breakdown` to decompose into execution-ready slices, then `/tdd` to implement.
 
 ## Mode reference
 

@@ -12,8 +12,12 @@ Turns spec'd acceptance criteria into committed, tested code through vertical sl
 
 ## What it does
 
-1. **Reads spec** (Linear issue with acceptance criteria and slices)
-2. **For each slice**, runs red-green-refactor:
+1. **Checks breakdown status** (looks for 'broken-down' label and spec content hash)
+   - If missing and dispatched: auto-invokes `/breakdown`
+   - If missing and user-invoked: grills the user before proceeding
+   - If stale (spec changed): warns and recommends `/breakdown --re-decompose`
+2. **Reads execution brief** (Linear issue with slices, edge case matrix, coverage trace)
+3. **For each slice**, runs red-green-refactor:
    - **Red**: write a failing test for the acceptance criterion
    - **Green**: write the minimum code to pass
    - **Refactor**: clean up without changing behavior
@@ -23,6 +27,7 @@ Turns spec'd acceptance criteria into committed, tested code through vertical sl
 ## Requires
 
 Hard prerequisite: `spec` (acceptance criteria must be spec'd)
+Soft prerequisite: `breakdown` (execution brief with edge case matrix; auto-invoked or grill if missing)
 
 ## Hard rules
 
