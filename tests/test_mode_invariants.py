@@ -129,11 +129,15 @@ def constraint_deduplication(modes):
     violations = []
     THRESHOLD = 0.85
 
+    # Reference constraints pointing to shared protocol docs are intentionally
+    # identical across modes - skip them in the deduplication check.
+    REF_PAT = re.compile(r"follow the .+ protocol in modes/references/", re.I)
+
     all_constraints = []
     for name, data in modes.items():
         for i, c in enumerate(data.get("constraints", []), 1):
             normalized = re.sub(r"\s+", " ", c.strip().lower())
-            if len(normalized) > 60:
+            if len(normalized) > 60 and not REF_PAT.search(c):
                 all_constraints.append((name, i, normalized, c))
 
     for a_idx in range(len(all_constraints)):
@@ -286,6 +290,8 @@ def hash_reference_completeness(modes):
 # ---------------------------------------------------------------------------
 # Failure class: PRAGMA-2 - constraint budget
 # Flag modes with excessive constraint counts.
+# Constraints above CONSTRAINT_WARN are expected to use reference docs
+# (modes/references/*.md) for overflow. Modes load these on demand.
 # ---------------------------------------------------------------------------
 CONSTRAINT_HARD_CAP = 55
 CONSTRAINT_WARN = 40
@@ -359,6 +365,13 @@ def mode_slash_references_exist(modes):
 # (the cheaper model shouldn't depend on running the more expensive one first
 # unless that's intentional via soft_requires).
 # ---------------------------------------------------------------------------
+# Intentional tier overrides: (downstream_mode, upstream_mode) pairs where a
+# cheaper model hard-requiring a more expensive one is by design.
+# build (sonnet) hard-requires spec (opus) because spec does expensive reasoning
+# to produce acceptance criteria, then build executes cheaply against them.
+EXPECTED_TIER_OVERRIDES = {("build", "spec")}
+
+
 @soft_invariant
 def model_tier_sanity(modes):
     """Hard-requiring an opus mode from a sonnet mode is unusual (should be soft)."""
@@ -369,7 +382,7 @@ def model_tier_sanity(modes):
         for req in data.get("requires", []):
             if req in modes:
                 req_tier = tier.get(modes[req].get("model", "sonnet"), 1)
-                if my_tier < req_tier:
+                if my_tier < req_tier and (name, req) not in EXPECTED_TIER_OVERRIDES:
                     violations.append(
                         f"{name} ({data['model']}) hard-requires {req} ({modes[req]['model']}) "
                         f"- cheaper model depends on more expensive one"

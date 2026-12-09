@@ -7,6 +7,17 @@
   "invocable": "dispatch",
   "opus_steps": ["plan", "refactor"],
   "requires": ["spec"],
+  "on_entry": {
+    "require_labels": ["broken-down"],
+    "create_tasks": [
+      "Load execution brief from Linear",
+      "Verify spec content hash",
+      "Red: write failing test for slice",
+      "Green: make it pass",
+      "Refactor: clean up",
+      "Commit with assumption log"
+    ]
+  },
   "soft_requires": [],
   "skippable_when": "Linear issue has acceptance criteria AND task is mechanical (rename, move, format)",
   "brief_loading": "core + domain",
@@ -36,10 +47,6 @@
     "When the project has a testing boundary (documented in ARCHITECTURE.md or TESTING.md), respect it: everything inside the boundary is real code, everything outside is a mock or test double.",
     "Test through the same interface a real caller would use - if you create a user, verify by retrieving the user, not by querying the database directly; if you process a payment, verify by checking order status, not by asserting the payment service was called with specific arguments.",
     "When implementing against a fan-out of homogeneous components (5+ similar items validated against the same source of truth), apply verifiable workflow discipline: one ledger row per component, named oracle, default-fail posture where silence is a fail, not a pass.",
-    "Agent dispatch chunking: when a task touches N files, never spawn one agent per file. Group work into 3-5 agents by task type or concern (e.g. 'replace all Button usages' as one agent, 'unify all input components' as another, 'update all tests' as a third). The chunking heuristic is: files that require the same transformation pattern belong in the same agent. A single agent applying one pattern across 15 files is faster, cheaper, and more consistent than 15 agents each touching one file.",
-    "Chunk boundaries are semantic, not syntactic. Group by what-changes-together: files that share the same import being replaced, the same component being renamed, the same API signature changing, or the same style token migrating. If two files need different reasoning to change, they belong in different chunks even if they are in the same directory.",
-    "Target 3-5 agents for a typical multi-file task (10-30 files). Below 3 agents, the task is not parallelizable enough to justify dispatch overhead. Above 5 agents, the coordination cost and token burn outweigh the parallelism benefit. When unsure, prefer fewer larger chunks - an agent that processes 8 files sequentially is cheaper than 8 agents with startup and coordination overhead.",
-    "Each chunked agent gets a manifest of its assigned files, the transformation pattern to apply, and a verification checklist. The manifest is not 'figure out what to do for each file' - it is 'apply this specific pattern to these specific files and verify each one.' Agents without a concrete pattern waste tokens rediscovering intent.",
     "Convention enforcement during build: when the project defines structure tests, import tests, or contract parity tests, run them before committing - a commit that passes unit tests but violates project conventions is not green.",
     "When a spec says 'do X', the test asserts the observable outcome of X, not the mechanism - this is what makes tests survive refactors.",
     "Tracer bullet first: the first test in a new feature should prove the path works end to end (test infrastructure, build pipeline, interface shape) before writing the remaining tests - if this test is hard to write, you have an interface design problem, not a test problem.",
@@ -47,12 +54,12 @@
     "When the task requires cross-repo changes (e.g. backend API change that the portal must consume), land the upstream change first, regenerate contracts, then build the downstream feature against the new types - never build against an imagined API shape.",
     "When a test requires browser-level verification, reuse the browser session within the mode, persist auth state, and follow environment recovery protocols: check dev server on page-wont-load, wait-then-retry on element-not-found, re-authenticate on auth-expired.",
     "Do not create new tokens, raw colors, font sizes, or spacing values during build - all visual values come from the project brief's token set; if a needed token does not exist, add it to the token files first, then reference it.",
-    "When the tenacity budget is engaged (a test keeps failing after the first attempt), follow the graduated escalation: retry same approach for typo/timing/flaky (up to 3), pivot to a different strategy, isolate whether the fault is your code, the environment, or a dependency, reduce scope to solve a simpler version first, then escalate with full evidence - hard budget of 5 total attempts.",
-    "Must attempt at least one diagnostic level (isolate or reduce-scope) before escalating to the user - retry and pivot-approach alone are shallow effort without diagnostic work and are insufficient grounds for escalation.",
-    "Every escalation includes full error traceability: reproduction steps from clean state, environment details (node version, branch, commit hash, dev server port), exact file:line, expected vs actual, and screenshot or console output when browser-related.",
-    "When 3 of the last 5 slices hit tenacity level 3 or higher (sliding window, not consecutive), pause the chain and present the pattern to the user - this indicates a systemic problem rather than isolated difficulties.",
     "Agent notes and implementation details go in a collapsible section at the end of the Linear issue description, never in the main description that humans read - keep the human-readable part clean with short sentences and consistent terminology.",
-    "Rotate to a fresh executor every 3-5 slices to prevent context drift - rotation boundary is always a commit, and the incoming executor reads the WIP commit message to pick up exactly where the outgoing one left off."
+    "Rotate to a fresh executor every 3-5 slices to prevent context drift - rotation boundary is always a commit, and the incoming executor reads the WIP commit message to pick up exactly where the outgoing one left off.",
+    "If the issue's current status or labels suggest it has regressed (e.g., moved backward from In Review to In Progress, or broken-down label removed), re-verify prerequisites before proceeding. Never assume prior mode outputs are still valid after a human status change.",
+    "Before transitioning an issue's Linear status during build, resolve the canonical name through the team's linear-profile.json status_mapping. Never hardcode status strings like 'In Review' or 'Code Review' - different teams map these differently.",
+    "Follow the tenacity protocol in modes/references/tenacity-protocol.md for retry, rotation, escalation, and failure handling.",
+    "Follow the dispatch protocol in modes/references/dispatch-protocol.md for agent chunking, work distribution, and parallelization."
   ],
   "fix_preference": [
     "Add or improve a test that catches this class of failure",

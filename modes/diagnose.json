@@ -6,6 +6,14 @@
   "agent_type": "executor",
   "invocable": "dispatch",
   "opus_steps": ["hypothesis", "fix_design"],
+  "on_entry": {
+    "create_tasks": [
+      "Reproduce bug in E2E setting",
+      "Isolate root cause",
+      "Verify fix addresses root cause",
+      "Check for regressions"
+    ]
+  },
   "requires": [],
   "soft_requires": ["scout"],
   "skippable_when": "never - diagnose has no hard prerequisites and can always be entered directly from a bug report",
@@ -36,12 +44,6 @@
     "When the bug involves hover states, focus rings, or animation timing, use explicit waits tied to DOM state (element visible, class applied, transition ended) rather than fixed timeouts.",
     "If the browser session becomes corrupted (stale auth, broken websocket, cached stale assets), kill and restart it rather than working around the corruption, then note the restart in the diagnosis log.",
 
-    "Every escalation to the user or another agent must include numbered reproduction steps from a clean state, full environment details (node version, branch, commit hash, dev server port), the exact file path and line number, and expected versus actual behavior.",
-    "For browser-related bugs, the escalation must also include a screenshot or recording of the failure and the relevant console output.",
-    "For API-related bugs, include the request URL, method, headers (redacted of secrets), request body, response status, and response body.",
-    "The commit hash in the escalation must be from git rev-parse HEAD at the moment the bug was observed, not from memory or an earlier check.",
-    "When the bug involves timing or ordering, include timestamps for each step in the reproduction sequence so the time delta between steps is visible.",
-
     "Prefer fixes in this order: add or improve a test that catches this class of failure, improve infrastructure (CI check, lint rule, type constraint) preventing recurrence, fix the specific instance, escalate if the fix is outside your scope.",
     "A fix that patches the symptom without addressing the root cause is acceptable only as a temporary measure when the root cause requires changes outside your scope; in that case, file a follow-up issue with the root cause analysis attached.",
     "When the fix touches shared infrastructure (tokens, utilities, layout shell), verify that no other consumer is broken by the change before committing.",
@@ -54,19 +56,12 @@
     "Run the full test suite after the fix to confirm no regressions in other areas; pre-existing failures identified during the initial snapshot phase do not count as regressions from your fix.",
     "If the regression test is flaky on the first run, investigate the flakiness before proceeding - a flaky regression test is worse than no test because it erodes trust in the suite.",
 
-    "Follow the tenacity protocol: retry (same approach, fix typo or timing), pivot approach (different strategy), isolate (distinguish your code from environment or dependency), reduce scope (solve a simpler version first), escalate (ask user with full evidence).",
-    "You must attempt at least one diagnostic level (isolate or reduce scope) before escalating; retrying the same approach and pivoting to another without deeper investigation is insufficient evidence for escalation.",
-    "The hard budget is 5 total attempts across all tenacity levels; after 5 attempts, escalate regardless of progress with a summary of what was tried and what was learned at each attempt.",
-    "Pre-existing test failures do not count against the tenacity budget; snapshot the test suite state before starting work and isolate any failures that existed before your changes.",
-
     "When the diagnosis reveals the bug is actually a missing feature or a design gap rather than a defect, exit diagnose mode and recommend entering grill or spec mode instead of implementing the feature disguised as a fix.",
     "When the diagnosis reveals the bug exists in a repo outside your current scope (engine, backend), document the full diagnosis with evidence and escalate to the appropriate team rather than attempting a cross-repo fix without ownership.",
     "When multiple bugs are entangled (fixing one reveals another), fix them in separate commits with separate regression tests; do not bundle unrelated fixes into one change.",
     "If the bug is in third-party code (PrimeVue, Vue internals, browser quirks), document the workaround clearly with a comment linking to the upstream issue, and do not attempt to patch the library source.",
-
-    "When the dev server is unresponsive during diagnosis, check its process status and logs before restarting; the server crash itself may be the bug or a symptom of it.",
-    "When auth expires during a browser diagnosis session, re-authenticate and resume from the same point rather than restarting the entire reproduction sequence from scratch.",
-    "When the database is in an unexpected state during diagnosis, check migration status and seed data before resetting to a known state; the unexpected state may itself be the reproduction of the reported bug."
+    "Follow the tenacity protocol in modes/references/tenacity-protocol.md for retry, rotation, escalation, and failure handling.",
+    "Follow the output protocol in modes/references/output-protocol.md for escalation evidence format, traceability requirements, and environment recovery procedures."
   ],
 
   "fix_preference": [

@@ -111,6 +111,35 @@
       "type": "string",
       "description": "Named override profile from overrides/*.json that modifies tenacity budget, rotation policy, model routing, and compaction-survival behavior for this mode invocation."
     },
+    "on_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "require_labels": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Labels that must be present on the issue before this mode runs. Missing labels trigger prerequisite mode or user confirmation."
+        },
+        "create_tasks": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Task checklist items created on mode entry for progress visibility. Each string becomes a /tasks item."
+        }
+      },
+      "description": "Gate checks and setup actions performed when a mode is entered."
+    },
+    "on_exit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "add_labels": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Labels to add to the issue when this mode completes successfully."
+        }
+      },
+      "description": "Actions performed after mode execution completes successfully."
+    },
     "output": {
       "type": "string",
       "description": "Description of what this mode produces on completion."

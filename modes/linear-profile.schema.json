@@ -86,6 +86,19 @@
         }
       }
     },
+    "status_mapping": {
+      "type": "object",
+      "description": "Maps canonical status names used in mode constraints to team-specific Linear status names. Agents must look up the team's mapping before setting a status.",
+      "properties": {
+        "backlog": { "type": "string", "default": "Backlog", "description": "Canonical name for backlog/unstarted status" },
+        "todo": { "type": "string", "default": "Todo", "description": "Canonical name for ready-to-start status" },
+        "in_progress": { "type": "string", "default": "In Progress", "description": "Canonical name for active work status" },
+        "in_review": { "type": "string", "default": "In Review", "description": "Canonical name for code review status. Some teams use 'Code Review'" },
+        "done": { "type": "string", "default": "Done", "description": "Canonical name for completed status" },
+        "canceled": { "type": "string", "default": "Canceled", "description": "Canonical name for canceled status" }
+      },
+      "additionalProperties": { "type": "string" }
+    },
     "consistency_rules": {
       "type": "array",
       "description": "Free-text rules enforced on every issue. Each rule is a human-readable constraint that spec mode validates (e.g. 'Every bug must have reproduction steps', 'Acceptance criteria must be checkboxes').",

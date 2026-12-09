@@ -6,6 +6,14 @@
   "agent_type": "orchestrator",
   "invocable": "dispatch",
   "opus_steps": ["variant_strategy", "variant_review"],
+  "on_entry": {
+    "create_tasks": [
+      "Load brief context",
+      "Create variant branches",
+      "Build each variant in Paper",
+      "Wire to variant switcher for comparison"
+    ]
+  },
   "requires": [],
   "soft_requires": ["scout"],
   "brief_loading": "core + domain + research",

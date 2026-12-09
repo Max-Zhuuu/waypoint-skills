@@ -5,6 +5,14 @@
   "model": "opus",
   "agent_type": "reviewer",
   "invocable": "dispatch",
+  "on_entry": {
+    "create_tasks": [
+      "Load brief context",
+      "Identify ambiguities and gaps",
+      "Challenge assumptions adversarially",
+      "Produce grilled document with verdicts"
+    ]
+  },
   "requires": [],
   "brief_loading": "core + domain (domain required: cannot grill API design decisions without knowing current API surface)",
   "constraints": [

@@ -5,6 +5,15 @@
   "model": "sonnet",
   "agent_type": "executor",
   "invocable": "dispatch",
+  "on_entry": {
+    "require_labels": ["in-review"],
+    "create_tasks": [
+      "Verify all tests pass",
+      "Push branch and open PR",
+      "Review the change",
+      "Watch CI and handle failures"
+    ]
+  },
   "requires": ["build"],
   "soft_requires": ["review"],
   "constraints": [
@@ -35,7 +44,8 @@
     "Tag the PR with any relevant repo labels (bug, feature, breaking) to aid triage and changelog generation.",
     "If a review mode ran before ship, include a summary of review findings and their resolution (fixed, deferred with issue link, or justified as non-issue) in the PR description.",
     "If the channel target (GitHub PR) is unavailable, fall back to Linear issue comment, then terminal output prefixed with 'COULD NOT DELIVER TO github_pr'; never silently drop a status report.",
-    "On successful CI, report the PR URL and final CI status as the mode output, including the branch name and target branch for traceability."
+    "On successful CI, report the PR URL and final CI status as the mode output, including the branch name and target branch for traceability.",
+    "If the issue lacks the in-review label but has a merged PR, treat it as a manual regression. Re-verify the review output before marking as shipped."
   ],
   "fix_preference": [
     "Fix the CI or lint issue inline on the same branch before pushing again",

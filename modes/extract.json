@@ -6,6 +6,15 @@
   "agent_type": "executor",
   "invocable": "direct_only",
   "opus_steps": ["token_mapping", "visual_verify"],
+  "on_entry": {
+    "create_tasks": [
+      "Load Paper artboard",
+      "Walk node tree recursively",
+      "Map tokens to project system",
+      "Build components section by section",
+      "Visual verification against Paper"
+    ]
+  },
   "requires": [],
   "soft_requires": ["scout"],
   "brief_loading": "core + research (core required for token prefix, font stack, component recipes, control sizes; research for Mobbin/shadcn patterns from prior prototype exploration)",
