@@ -8,7 +8,7 @@
   "additionalProperties": false,
   "$defs": {
     "base_finding_shape": {
-      "description": "Shared fields for findings across modes. Mode-specific finding_shapes extend this with additional fields. evidence_status is the binary verification status; evidence_strength (E0-E4) captures quality of evidence. The 'evidence' field name is intentionally excluded from the base because modes use it for different purposes (string in audit, array in review).",
+      "description": "Shared fields for findings across modes. Mode-specific finding_shapes extend this with additional fields. evidence_status is the binary verification status; evidence_strength (E0-E4) captures quality of evidence. The 'evidence' field name is intentionally excluded from the base because modes use different field names: string evidence in audit, structured evidence_items array in review.",
       "properties": {
         "id": {
           "type": "string",
@@ -199,6 +199,12 @@
         }
       },
       "description": "Actions performed after mode execution completes successfully."
+    },
+    "suggests_next": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+      "description": "Modes that naturally follow this one. Advisory routing metadata - the dispatcher or SKILL.md exit section may present these as suggestions. Never interpreted as authorization to bypass prerequisites or automatically invoke direct_only modes."
     },
     "output": {
       "type": "string",
