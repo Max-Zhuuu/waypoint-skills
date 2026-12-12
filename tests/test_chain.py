@@ -95,6 +95,13 @@ def main():
             print(f"FAIL: mode '{name}' references tenacity_override '{ref}' which is not a known override")
             errors += 1
 
+    # Check: suggests_next targets are real modes
+    for name, data in modes.items():
+        for target in data.get("suggests_next", []):
+            if target not in modes:
+                print(f"FAIL: {name} suggests_next contains '{target}' which is not a known mode")
+                errors += 1
+
     if errors > 0:
         print(f"\nFAILED: {errors} error(s)")
         sys.exit(1)
