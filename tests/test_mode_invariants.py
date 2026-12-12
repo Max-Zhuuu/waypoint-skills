@@ -98,7 +98,9 @@ def label_lifecycle(modes):
 
         on_exit = data.get("on_exit", {})
         for lbl in on_exit.get("add_labels", []):
-            label_writes[lbl].append(f"{name}:on_exit")
+            lbl_name = lbl if isinstance(lbl, str) else lbl.get("name", "")
+            if lbl_name:
+                label_writes[lbl_name].append(f"{name}:on_exit")
 
         on_entry = data.get("on_entry", {})
         for lbl in on_entry.get("require_labels", []):
@@ -190,7 +192,9 @@ def on_entry_exit_consistency(modes):
     for name, data in modes.items():
         on_exit = data.get("on_exit", {})
         for lbl in on_exit.get("add_labels", []):
-            all_added.add(lbl)
+            lbl_name = lbl if isinstance(lbl, str) else lbl.get("name", "")
+            if lbl_name:
+                all_added.add(lbl_name)
         on_entry = data.get("on_entry", {})
         for lbl in on_entry.get("require_labels", []):
             all_required.setdefault(lbl, []).append(name)
@@ -417,6 +421,79 @@ def status_name_consistency(modes):
             f"and 'In Review' ({seen_statuses['In Review']}) - pick one canonical name"
         )
 
+    return violations
+
+
+# ---------------------------------------------------------------------------
+# Failure class: REF-1 - reference protocol file existence
+# Every protocol file referenced in constraints must exist on disk.
+# ---------------------------------------------------------------------------
+@invariant
+def reference_protocol_files_exist(modes):
+    """Referenced protocol files in modes/references/ exist on disk."""
+    violations = []
+    repo = Path(modes[next(iter(modes))]["_path"]).parent.parent
+    ref_pat = re.compile(r"modes/references/([a-z][-a-z]*\.md)")
+
+    seen = set()
+    for name, data in modes.items():
+        for i, c in enumerate(data.get("constraints", []), 1):
+            for m in ref_pat.finditer(c):
+                ref_path = repo / "modes" / "references" / m.group(1)
+                if m.group(1) not in seen:
+                    seen.add(m.group(1))
+                    if not ref_path.exists():
+                        violations.append(
+                            f"{name}:{i} references modes/references/{m.group(1)} "
+                            f"which does not exist"
+                        )
+
+    return violations
+
+
+# ---------------------------------------------------------------------------
+# Failure class: CAP-2 - combined mode+override constraint budget
+# When an override applies to a mode, their combined constraint count
+# must not exceed the hard cap.
+# ---------------------------------------------------------------------------
+@invariant
+def combined_constraint_budget(modes):
+    """Mode + applicable override constraints stay under the hard cap."""
+    violations = []
+    repo = Path(modes[next(iter(modes))]["_path"]).parent.parent
+    overrides = load_overrides(repo)
+
+    for ov_name, ov_data in overrides.items():
+        ov_count = len(ov_data.get("constraints", []))
+        for target_mode in ov_data.get("applies_to", []):
+            if target_mode in modes:
+                mode_count = len(modes[target_mode].get("constraints", []))
+                total = mode_count + ov_count
+                if total > CONSTRAINT_HARD_CAP:
+                    violations.append(
+                        f"{target_mode} ({mode_count}) + {ov_name} override "
+                        f"({ov_count}) = {total} constraints "
+                        f"(hard cap: {CONSTRAINT_HARD_CAP})"
+                    )
+
+    return violations
+
+
+# ---------------------------------------------------------------------------
+# Failure class: EVD-1 - evidence_status alignment
+# Modes with finding_shape should use 'evidence_status' not 'confidence'.
+# ---------------------------------------------------------------------------
+@soft_invariant
+def evidence_status_alignment(modes):
+    """finding_shape fields use 'evidence_status' not 'confidence'."""
+    violations = []
+    for name, data in modes.items():
+        fs = data.get("finding_shape", {})
+        if "confidence" in fs and "evidence_status" not in fs:
+            violations.append(
+                f"{name} finding_shape uses 'confidence' instead of "
+                f"'evidence_status' - align with base_finding_shape"
+            )
     return violations
 
 

@@ -47,7 +47,8 @@
     "Review scope is the diff. Reading surrounding code for context is necessary, but findings must anchor to something the diff changed or should have changed. 'While I was reading nearby code I noticed X' is a valid finding only if X is a pre-existing issue the diff interacts with. Random findings on untouched code are out of scope.",
     "When the diff is large (>500 lines changed), state the review strategy upfront: which files get deep review (changed logic, new modules, security-sensitive paths) and which get surface review (renames, moves, generated code, test boilerplate). This prevents the reviewer from spending equal time on every line and missing the high-risk changes.",
     "When spawning sub-agents for a large review (workspace breadth or 20+ files), group files by review concern (security-sensitive paths together, generated code together, test files together, style changes together), not one agent per file. Target 3-5 review agents maximum. A single agent reviewing 10 related files produces more coherent findings than 10 agents with no cross-file context.",
-    "Before applying the in-review label, verify it exists on the target Linear team. If absent, create it via save_issue_label with color #8b5cf6 and description 'Code review complete - ready for ship'."
+    "Critical findings require evidence_strength E4 (reproducing test, failing command, or deterministic static rule). When execution is impossible, E3 (concrete counterexample with exact input, state, path, and failure) is accepted with documented justification. Major findings require E4 or independently verified E3. Minor findings require E3. Findings at E1 (inference) or E0 (unsupported) are not emitted unless marked as requiring escalation for domain knowledge. Evidence strength levels are defined in agents/foundations.json evidence_discipline.strength_levels.",
+    "When Pass A produces major or critical findings, or the diff exceeds 500 changed lines, run a conditional Pass B. Pass B receives additional context: rejected alternatives from spec mode output, documented rationale, and I-ids when available. Pass B asks whether suspicious patterns identified in Pass A were justified design decisions. Pass A findings must be finalized before Pass B context is loaded. Pass B downgrades a finding when rationale shows the pattern was intentional; it never introduces new findings not anchored to Pass A output. This two-pass structure does not create a new review-safety crossing because Pass B context comes from trusted-tier Waypoint mode output, not from the repository under review."
   ],
   "finding_shape": {
     "id": {
@@ -81,9 +82,26 @@
       "type": "string",
       "enum": ["github_pr", "linear_issue"],
       "description": "github_pr: code-level issues for PR review comments. linear_issue: requirements gaps or scope questions."
+    },
+    "evidence_strength": {
+      "type": "string",
+      "enum": ["E4_executable", "E3_counterexample", "E2_repository_fact", "E1_inference", "E0_unsupported"],
+      "description": "Quality of evidence supporting this finding. E4: reproducing test, failing command, deterministic static rule. E3: concrete counterexample with exact input/state/path. E2: repository fact (symbol reference, schema, git history). E1: inference. E0: unsupported."
+    },
+    "evidence_items": {
+      "type": "array",
+      "description": "Structured evidence supporting this finding. Each item includes strength (E0-E4), kind (reproducing_test, failing_command, static_rule, counterexample, symbol_reference, schema_definition, git_history, existing_test), reference (file path, command, or URL), and result (what was observed)."
+    },
+    "refutation_attempt": {
+      "type": "object",
+      "description": "Record of the attempt to disprove this finding before reporting. Fields: attempted (boolean), method (what was tried), result (what was found). Every finding must have attempted: true."
+    },
+    "counterexample": {
+      "type": "object",
+      "description": "For E3+ findings: preconditions (array of required state), action (what triggers the failure), expected (correct behavior), actual (observed or deduced failure)."
     }
   },
-  "on_exit": { "add_labels": ["in-review"] },
+  "on_exit": { "add_labels": [{"name": "in-review", "color": "#8b5cf6", "description": "Code review complete - ready for ship", "create_if_missing": true}] },
   "environment": ["git", "linear", "github"],
   "output": "Findings note (throwaway) with fix/skip/escalate routing per finding, channel-tagged, schema-validated. Reviewed-state entry in trusted config."
 }

@@ -29,3 +29,9 @@ Log each decision from the grill output that influenced a slice boundary or acce
 
 Open questions from the grill that remain unresolved go into an Open Questions section in the parent issue, with the person to ask and a deadline.
 They are not blockers but must be tracked.
+
+## Redundancy Detection
+
+After variant outputs are collected, compare each pair for semantic overlap.
+If two variants differ only in surface styling but share the same interaction model, data flow, and state management pattern, flag the redundancy and either regenerate the weaker variant with a tighter constraint or drop it from comparison.
+This check prevents wasting evaluation effort on variants that occupy the same point in design-space.

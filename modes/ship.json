@@ -35,7 +35,7 @@
     "On CI failure, read the full failure log before acting; distinguish flaky tests (failure also on main), pre-existing failures (snapshot taken before work), and real regressions from this branch.",
     "For flaky CI failures, re-run the check once; if it fails again, treat it as a real failure and investigate.",
     "For real CI failures, re-enter the tenacity protocol at the appropriate level: retry for typos or timing, pivot for strategy, isolate or reduce scope before escalating.",
-    "The tenacity hard budget of 5 total attempts applies across all levels; after 5 attempts, escalate to the user with full error traceability (repro steps, environment, file:line, commit hash, expected vs actual).",
+    "Follow the tenacity protocol in modes/references/tenacity-protocol.md for retry, rotation, escalation, and failure handling. On budget exhaustion, escalate to the user with full error traceability (repro steps, environment, file:line, commit hash, expected vs actual).",
     "Never merge the PR yourself; the repo owner merges according to the merge policy.",
     "If upstream (target branch) has moved since the branch was created, merge the target branch into the feature branch to resolve conflicts before requesting review.",
     "When resolving merge conflicts, prefer the upstream version for generated files (types.ts from openapi, lock files); for hand-written code, resolve semantically rather than picking a side blindly.",
@@ -51,7 +51,7 @@
     "Fix the CI or lint issue inline on the same branch before pushing again",
     "If the fix requires a code change, commit it as a separate fixup commit rather than amending the original",
     "If the failure is environmental (flaky test, infra outage), document the evidence and re-run once",
-    "Escalate to user with full error traceability if 5 attempts across all tenacity levels are exhausted"
+    "Escalate to user with full error traceability when the tenacity budget is exhausted"
   ],
   "environment": ["git", "github", "ci"],
   "output": "PR URL, CI status, Linear issue link"

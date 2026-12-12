@@ -31,14 +31,28 @@ You read the codebase and any relevant context independently.
 
 ### FM-1: [one-line description]
 Severity: critical | major | minor
-Evidence: verified | hypothesis
+Evidence status: verified | hypothesis
+Evidence strength: E4_executable | E3_counterexample | E2_repository_fact | E1_inference | E0_unsupported
+Evidence:
+  - Strength: E4_executable
+    Kind: reproducing_test | failing_command | static_rule
+    Reference: [file path, command, or test name]
+    Result: [what was observed]
+Refutation attempted: [what you tried, why it did not disprove]
 What breaks: [concrete scenario with inputs and wrong output]
-Disproof attempted: [what you tried, why it did not disprove]
+Counterexample (E3+):
+  Preconditions: [required state]
+  Action: [what triggers the failure]
+  Expected: [correct behavior]
+  Actual: [observed or deduced failure]
 
 ### FM-2: ...
 ```
 
 If no findings survive, say so. An empty report is a valid outcome.
+
+Severity-evidence gate: critical requires E4 (or E3 with justification when execution is impossible), major requires E4 or verified E3, minor requires E3.
+Findings at E1 or E0 are not emitted unless marked as requiring escalation for domain knowledge.
 
 ## Constraints
 

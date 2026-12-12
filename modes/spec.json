@@ -57,11 +57,10 @@
     "After completing slice decomposition, produce an Execution Brief section in the Linear issue (>>> Execution Brief collapsible block) containing: edge case matrix (zero/one/max boundaries per acceptance criterion, intersection cases between criteria, risk level per case), bidirectional coverage trace (each criterion maps to slices, each slice maps back to criteria - gaps are defects), autonomy tag (afk or hitl) and complexity tag (S/M/L) per slice, and a Not Investigated section listing assumptions, deferred questions, and areas not explored. The Not Investigated section is never empty - if you think everything was investigated, you have not thought hard enough.",
     "Store a SHA-256 content hash of the acceptance criteria checkbox lines in the agent notes block of the Linear issue after writing the Execution Brief. Format: hex-encoded, key 'spec_content_hash'. This enables downstream modes to detect spec drift.",
     "When setting issue status, look up the team's linear-profile.json status_mapping first. Use the mapped name, never hardcode 'In Review' or 'Code Review' directly.",
-    "Before applying the broken-down label, verify it exists on the target Linear team. If absent, create it via save_issue_label with color #0ea5e9 and description 'Spec decomposition complete - execution brief ready for build'.",
     "Follow the dispatch protocol in modes/references/dispatch-protocol.md for slice decomposition, agent chunking, and homogeneous-transform detection.",
     "Follow the exploration protocol in modes/references/exploration-protocol.md for exploration matrix handling, grill decision traceability, domain term integration, and open question tracking."
   ],
-  "on_exit": { "add_labels": ["broken-down"] },
+  "on_exit": { "add_labels": [{"name": "broken-down", "color": "#0ea5e9", "description": "Spec decomposition complete - execution brief ready for build", "create_if_missing": true}] },
   "exploration_matrix": {
     "required_when": "3+ variants OR affects architecture OR expensive to reverse",
     "not_required": "Simple A/B explorations use inline comparison without full matrix schema",
