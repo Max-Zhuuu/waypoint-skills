@@ -6,6 +6,56 @@
   "type": "object",
   "required": ["mode", "purpose", "model", "agent_type", "constraints", "output"],
   "additionalProperties": false,
+  "$defs": {
+    "base_finding_shape": {
+      "description": "Shared fields for findings across modes. Mode-specific finding_shapes extend this with additional fields. evidence_status is the binary verification status; evidence_strength (E0-E4) captures quality of evidence. The 'evidence' field name is intentionally excluded from the base because modes use it for different purposes (string in audit, array in review).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Session-scoped sequential finding tag, e.g. F-1, F-2."
+        },
+        "evidence_status": {
+          "type": "string",
+          "enum": ["verified", "hypothesis"],
+          "description": "verified: confirmed through code reading, test evidence, or reproduction. hypothesis: could not disprove but also could not confirm conclusively."
+        },
+        "file_path": {
+          "type": "string",
+          "description": "Path to the file containing the finding."
+        },
+        "line": {
+          "type": "integer",
+          "description": "Line number in the file, when applicable."
+        }
+      }
+    },
+    "label_metadata": {
+      "description": "Extended label definition with creation metadata. Used in on_exit.add_labels when the mode must ensure the label exists before applying it.",
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The label name to add."
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Hex color for label creation. Used only when create_if_missing is true."
+        },
+        "description": {
+          "type": "string",
+          "description": "Label description for creation."
+        },
+        "create_if_missing": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, create the label via save_issue_label if it does not exist on the target team."
+        }
+      }
+    }
+  },
   "properties": {
     "$schema": {
       "type": "string",
@@ -103,9 +153,14 @@
       },
       "description": "Defines when and how the mode explores alternative approaches before committing."
     },
+    "references": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Paths to reference protocol files this mode depends on (e.g. modes/references/tenacity-protocol.md). Enables automated validation that referenced files exist."
+    },
     "finding_shape": {
       "type": "object",
-      "description": "Schema or shape of findings this mode emits. Structure varies by mode purpose."
+      "description": "Schema or shape of findings this mode emits. Should extend $defs/base_finding_shape with mode-specific fields. evidence_status enum (verified/hypothesis) is the shared baseline."
     },
     "tenacity_override": {
       "type": "string",
@@ -134,8 +189,13 @@
       "properties": {
         "add_labels": {
           "type": "array",
-          "items": { "type": "string" },
-          "description": "Labels to add to the issue when this mode completes successfully."
+          "items": {
+            "oneOf": [
+              { "type": "string" },
+              { "$ref": "#/$defs/label_metadata" }
+            ]
+          },
+          "description": "Labels to add to the issue when this mode completes successfully. Plain strings for simple labels; objects with metadata when the mode must ensure the label exists before applying it."
         }
       },
       "description": "Actions performed after mode execution completes successfully."
