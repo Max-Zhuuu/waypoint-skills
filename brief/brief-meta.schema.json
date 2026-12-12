@@ -28,6 +28,51 @@
       "type": "string",
       "description": "Commit hash from sibling backend repo for cross-repo briefs (e.g. domain.md depending on backend contracts).",
       "pattern": "^[0-9a-f]{7,40}$"
+    },
+    "brief_type": {
+      "const": "meta"
+    },
+    "backend_unavailable": {
+      "type": "boolean",
+      "description": "True when sibling backend repo folder is not available."
+    },
+    "building": {
+      "type": "object",
+      "description": "Lock state for parallel agent coordination.",
+      "properties": {
+        "status": { "type": "string", "enum": ["building", "complete"] },
+        "target": { "type": "string" },
+        "agent": { "type": "string" },
+        "started_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "graph_edges": {
+      "type": "array",
+      "description": "Context graph diff emitted on brief refresh.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "type": { "type": "string", "enum": ["source", "brief", "external"] }
+        },
+        "required": ["from", "to", "type"]
+      }
+    },
+    "scout_evidence_index": {
+      "type": "object",
+      "description": "Compact evidence index from scout observation pass.",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "scope": { "type": "string" },
+          "evidence_tag": { "type": "string" }
+        }
+      }
+    },
+    "tier_ambiguity": {
+      "type": "string",
+      "description": "Note explaining ambiguous tier detection."
     }
   },
   "required": ["source_commit_hashes", "content_hash", "build_timestamp"],
