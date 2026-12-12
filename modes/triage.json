@@ -47,5 +47,6 @@
     "git (branch status, CI pipeline checks, file change detection)",
     "brief-meta.json (staleness verification, context graph)"
   ],
+  "suggests_next": ["grill", "spec"],
   "output": "Priority-ordered task queue with readiness classifications, mode chain recommendations, and systemic observations"
 }

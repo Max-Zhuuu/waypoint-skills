@@ -56,5 +56,9 @@
     "Scope boundaries must be concrete behaviors, not themes; 'search filters by vessel name and IMO' not 'search functionality' - vague scope items are grilling targets, not answers.",
     "When the grill reveals that an existing workaround is sufficient, say so; not every problem needs a feature, and the grill's job is to find that out before spec mode runs."
   ],
+  "references": [
+    "modes/references/decision-vector-protocol.md"
+  ],
+  "suggests_next": ["spec"],
   "output": "Decisions log with rationale, updated GLOSSARY.md, ADRs in docs/adr/"
 }

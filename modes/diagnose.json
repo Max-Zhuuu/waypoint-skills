@@ -77,5 +77,10 @@
     "database (connection check, migration state, seed data verification)"
   ],
 
+  "references": [
+    "modes/references/tenacity-protocol.md",
+    "modes/references/output-protocol.md"
+  ],
+  "suggests_next": ["build"],
   "output": "Fix commit with regression test, diagnosis log with numbered hypotheses and evidence, updated Linear issue status"
 }

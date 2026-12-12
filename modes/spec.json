@@ -60,6 +60,10 @@
     "Follow the dispatch protocol in modes/references/dispatch-protocol.md for slice decomposition, agent chunking, and homogeneous-transform detection.",
     "Follow the exploration protocol in modes/references/exploration-protocol.md for exploration matrix handling, grill decision traceability, domain term integration, and open question tracking."
   ],
+  "references": [
+    "modes/references/dispatch-protocol.md",
+    "modes/references/exploration-protocol.md"
+  ],
   "on_exit": { "add_labels": [{"name": "broken-down", "color": "#0ea5e9", "description": "Spec decomposition complete - execution brief ready for build", "create_if_missing": true}] },
   "exploration_matrix": {
     "required_when": "3+ variants OR affects architecture OR expensive to reverse",
@@ -67,5 +71,6 @@
     "format": "{ target: string, axes: string[], variants: object[], convergence_criteria: string }",
     "rule": "When required, generate matrix BEFORE dispatching exploration agents."
   },
+  "suggests_next": ["build"],
   "output": "Linear issues with correct labels/projects/estimates, dependency graph verified as DAG, decisions traced to grill output, Execution Brief written with edge case matrix and coverage trace, spec content hash stored"
 }

@@ -16,9 +16,13 @@
     ]
   },
   "requires": [],
-  "soft_requires": ["scout", "build"],
+  "soft_requires": ["scout", "prototype"],
   "brief_loading": "core + research (core required for token prefix, font stack, component recipes, control sizes; research for Mobbin/shadcn patterns from prior prototype exploration)",
+  "references": [
+    "modes/references/prototype-manifest-contract.md"
+  ],
   "constraints": [
+    "When a prototype manifest exists (from a prior prototype mode run following modes/references/prototype-manifest-contract.md), read the recommended direction and its quality gate results before beginning extraction. Use the manifest's artboard_ids to locate the extraction targets, its token_inventory to prime the token mapping, and its scenario list to verify extraction covers all scenarios. When no manifest exists, proceed with manual artboard selection as before.",
     "Never write a CSS value from memory, spec prose, or approximation. Every font-size, padding, gap, color, border-radius, box-shadow, background, line-height, letter-spacing, and max-width must come from get_jsx called in this session against the Paper file. If a value was not extracted, go back and extract it before using it.",
     "Extract each section with a single get_jsx(nodeId, format: 'inline-styles', includeNodeIds: false) call on the section root. This returns the full component tree with every descendant's styles already resolved - no recursive tree walk needed. Use get_tree_summary only for initial orientation (understanding artboard structure, finding section root IDs) - never as an extraction catalog.",
     "After get_jsx, scan the output for image fills (backgroundImage containing url()) and SVG nodes. These are the only two cases that need follow-up calls: get_fill_image for images, and get_jsx on individual SVG nodes if the inline output lacks path data. Everything else is already in the initial extraction.",
@@ -52,5 +56,6 @@
     "For every bleed or overflow region: calculate the overflow amount from the get_jsx output's absolute positioning values. If the section has overflow: clip and absolute children extend past its in-flow height, either remove overflow: clip or increase padding-bottom by the overflow amount to accommodate them."
   ],
   "environment": ["paper", "browser"],
+  "suggests_next": ["build"],
   "output": "Framework components matching Paper artboards exactly, with all tokens mapped, interactions wired, responsive breakpoints, reduced-motion fallbacks, and a per-section visual verification report."
 }

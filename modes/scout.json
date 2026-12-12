@@ -52,7 +52,9 @@
     "When refreshing a brief, update the [[references]] section at the bottom of each brief file listing which other briefs and source files it depends on. This creates a traversable dependency graph that the audit mode can walk to detect orphaned or stale context.",
     "On brief refresh, emit a one-line context graph diff to brief-meta.json under a 'graph_edges' key: an array of {from, to, type} objects where type is 'source' (brief depends on source file), 'brief' (brief depends on another brief), or 'external' (brief depends on sibling repo or MCP). This enables the audit mode to detect drift without re-reading every brief.",
     "Follow the research protocol in modes/references/research-protocol.md for research cache population, pruning priority, approved sources, and retention rules.",
-    "Follow the cross-check protocol in modes/references/cross-check-protocol.md for evidence index publication, cross-check pass triggering, and negative evidence recording. After the observation pass, publish a compact evidence index to brief-meta.json. When graph_edges show overlapping scopes or conflicting claims between scout outputs, trigger a cross-check pass limited to named evidence IDs. Every claim of absence must include search_locations and invalidation_criteria fields."
+    "Follow the cross-check protocol in modes/references/cross-check-protocol.md for evidence index publication, cross-check pass triggering, and negative evidence recording. After the observation pass, publish a compact evidence index to brief-meta.json. When graph_edges show overlapping scopes or conflicting claims between scout outputs, trigger a cross-check pass limited to named evidence IDs. Every claim of absence must include search_locations and invalidation_criteria fields.",
+    "When dispatching parallel sub-agents for brief sections, each agent must be a fresh sonnet-tier instance with no inherited conversation context. Each agent reads the codebase independently. Do not impose minimum claim counts - instead measure required-surface coverage (did the agent cover the directories and file patterns its section demands?) and flag material evidence gaps (sections with no source pointers).",
+    "Flag filename or export-name pairs that share a stem with different suffixes (e.g. useX vs useXParam vs useXState, registry.ts vs component-registry-loader.ts) when the files serve overlapping or unclear responsibilities. Use inexpensive candidate detection (string similarity on basenames and export names) followed by evidence-backed investigation: check exports, consumers, data ownership, and git co-change history. Classify candidates as consolidate, rename, split, retain, or unresolved. Include concrete evidence for actionable findings. Do not treat lexical similarity alone as proof of architectural defects - two files sharing a name stem may serve correctly separated concerns."
   ],
   "environment": [
     "git (commit hash comparison for staleness detection)",
@@ -60,5 +62,10 @@
     "Linear MCP (tier detection and linear_profile extraction)",
     "Paper MCP (tier detection and artboard cataloging)"
   ],
+  "references": [
+    "modes/references/research-protocol.md",
+    "modes/references/cross-check-protocol.md"
+  ],
+  "suggests_next": ["triage", "grill", "prototype"],
   "output": "Updated brief/ files + brief-meta.json"
 }

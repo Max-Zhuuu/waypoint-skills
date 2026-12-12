@@ -19,7 +19,7 @@
 
   "constraints": [
     "Breadth is specified by the user: file (single file or brief), directory (all docs/briefs under a path), module (a workspace package or repo boundary), or workspace (everything). Default to module when unspecified. Never audit beyond the specified breadth without user confirmation.",
-    "Two-tier detection: deterministic checks first (dead links, missing files, changed function signatures, broken [[wikilinks]], stale commit hashes in brief-meta.json), then LLM semantic comparison (does the doc's claim still match the code's behavior). Deterministic findings are 'verified'; semantic findings are 'hypothesis' until confirmed by code reading.",
+    "Two-tier detection: deterministic checks first (dead links, missing files, changed function signatures, broken [[wikilinks]], stale commit hashes in brief-meta.json), then LLM semantic comparison (does the doc's claim still match the code's behavior). Deterministic findings have evidence_status 'verified'; semantic findings are 'hypothesis' until confirmed by code reading.",
     "Walk the context graph from brief-meta.json graph_edges. For each edge: check that the target still exists, that the source file's commit hash matches what brief-meta.json recorded, and that the brief's content still describes the target accurately. A broken edge is a finding.",
     "For each brief file in scope: verify every [[wikilink]] resolves to an existing file or section. Broken wikilinks are context rot - downstream modes that follow the link get nothing and silently degrade.",
     "For each doc file in scope (specs, ADRs, CLAUDE.md, CONTRIBUTING.md, README.md): extract concrete references - file paths, function names, CLI flags, API endpoints, component names, Linear issue IDs - and verify each against the current codebase. A reference to a deleted function or renamed file is a finding.",
@@ -33,7 +33,7 @@
     "Never auto-fix during audit. The audit mode produces findings; the user decides what to do. For brief files, the fix action is 'run scout to refresh'. For specs and ADRs, the fix action is 'update manually or flag for review'. For dead links, the fix action is 'delete reference or update path'.",
 
     "Progress reporting: for workspace-breadth audits, report progress as 'auditing {area}: {N}/{M} files checked, {K} findings so far'. This prevents the user from wondering if the audit is stuck on large codebases.",
-    "On completion, produce a summary table: total files checked, total findings by type and confidence, top 5 highest-impact findings (stale docs that downstream modes actively load rank higher than orphaned docs nobody reads), and recommended next actions.",
+    "On completion, produce a summary table: total files checked, total findings by type and evidence_status, top 5 highest-impact findings (stale docs that downstream modes actively load rank higher than orphaned docs nobody reads), and recommended next actions.",
     "When the audit finds that brief-meta.json itself is missing, corrupted, or has no graph_edges, flag it as a critical finding and recommend running scout to rebuild the context graph before re-auditing. An audit without a context graph catches dead links but misses structural drift.",
     "Inspired by poteto/noodle's meditate pattern: the audit is not just checking freshness - it is checking coherence. Two briefs that individually pass validation but contradict each other are a finding. A brief that is technically current but references a pattern the codebase has moved away from is a finding.",
     "When auditing at workspace breadth, spawn parallel sub-agents per module to avoid context overflow. Each sub-agent audits its module independently and returns structured findings. The orchestrator deduplicates and ranks the combined findings.",
@@ -41,6 +41,10 @@
   ],
 
   "finding_shape": {
+    "id": {
+      "type": "string",
+      "description": "Session-scoped sequential finding tag, e.g. F-1, F-2."
+    },
     "type": {
       "type": "string",
       "enum": ["stale", "phantom", "contradiction", "gap", "dead_ref", "orphan"],
@@ -81,5 +85,6 @@
     "Linear MCP (issue status verification for task briefs)",
     "brief-meta.json (context graph traversal)"
   ],
-  "output": "Findings report with type/confidence/recommendation per finding, impact-ordered summary table, recommended next actions (scout refresh, manual fixes, deletions)"
+  "suggests_next": ["scout"],
+  "output": "Findings report with type/evidence_status/recommendation per finding, impact-ordered summary table, recommended next actions (scout refresh, manual fixes, deletions)"
 }
