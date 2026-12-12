@@ -51,7 +51,8 @@
     "Context graph: brief files reference each other via [[wikilinks]] (e.g. core.md links to domain.md sections, task briefs link to the core and domain sections they depend on). Scout maintains these links when writing or refreshing any brief. When a brief is updated, check that all inbound [[links]] from other briefs still resolve; broken links indicate context rot that downstream modes will silently ignore.",
     "When refreshing a brief, update the [[references]] section at the bottom of each brief file listing which other briefs and source files it depends on. This creates a traversable dependency graph that the audit mode can walk to detect orphaned or stale context.",
     "On brief refresh, emit a one-line context graph diff to brief-meta.json under a 'graph_edges' key: an array of {from, to, type} objects where type is 'source' (brief depends on source file), 'brief' (brief depends on another brief), or 'external' (brief depends on sibling repo or MCP). This enables the audit mode to detect drift without re-reading every brief.",
-    "Follow the research protocol in modes/references/research-protocol.md for research cache population, pruning priority, approved sources, and retention rules."
+    "Follow the research protocol in modes/references/research-protocol.md for research cache population, pruning priority, approved sources, and retention rules.",
+    "Follow the cross-check protocol in modes/references/cross-check-protocol.md for evidence index publication, cross-check pass triggering, and negative evidence recording. After the observation pass, publish a compact evidence index to brief-meta.json. When graph_edges show overlapping scopes or conflicting claims between scout outputs, trigger a cross-check pass limited to named evidence IDs. Every claim of absence must include search_locations and invalidation_criteria fields."
   ],
   "environment": [
     "git (commit hash comparison for staleness detection)",

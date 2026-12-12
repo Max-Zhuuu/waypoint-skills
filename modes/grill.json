@@ -43,6 +43,7 @@
     "When grilling a plan that involves multiple repos or services, ground each question in which repo owns the decision; cross-repo decisions need explicit ownership assignment before proceeding.",
     "If the user's answer contradicts an existing ADR, surface the contradiction immediately and do not proceed until the user either updates the ADR or revises their answer.",
     "When the user defers a decision ('we will figure that out later'), log it as an explicit open item with blocking impact - state what cannot proceed until this is resolved.",
+    "When evaluating architecture-affecting options (3+ variants, affects multiple services, or expensive to reverse), assess each option against the decision vector protocol in modes/references/decision-vector-protocol.md. Use qualitative ratings, not numeric scores. For sub-ADR decisions that do not meet these thresholds, the existing structured decision logging format is sufficient.",
     "Never merge two unresolved questions into one compound question; each unresolved topic becomes its own tracked open item with its own blocking dependencies.",
     "When the grill is complete, summarize all decisions as a numbered list with one-line rationales before suggesting the next mode (typically spec for acceptance criteria).",
     "Exit routes: clear design leads to spec mode; scope resolved leads to build or park; decisions logged leads to glossary and convention updates.",

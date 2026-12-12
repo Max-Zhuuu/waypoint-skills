@@ -41,6 +41,9 @@ Each has one gate, and the gates are not interchangeable.
 
 - **Crossing 2 - a persona is auto-invoked.**
   An automatically triggered review composes trusted-tier personas only: a built-in or the user's own `~/.claude/agents/`, read by absolute path, never a bare name the host might resolve to the repo's own `.claude/agents/`.
+  Conditional specialist activation based on diff content analysis (e.g. routing to a security-focused reviewer when auth code changes) is a routing decision among a fixed set of built-in agents (trusted tier), not a new crossing.
+  The diff selects among built-in agent definitions and cannot introduce an external agent definition.
+  Similarly, two-pass review where Pass B receives rationale and rejected alternatives from spec mode output does not create a new crossing because the additional context comes from trusted-tier Waypoint mode output, not from the repository under review.
   Waypoint sources personas from these trusted tiers on every path, not only the automatic one: a repo's own `.claude/agents/` is not a Waypoint persona source, by hand or automatically, so a repo persona can never become the lens under any name, resolution order, or fallback.
   (To adopt a repo's lens, copy it into `~/.claude/agents/`, which makes the user its author.)
   Unknown persona name falls back to the default lens with a note; it never loads repo text as the lens.
