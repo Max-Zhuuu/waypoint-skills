@@ -3,102 +3,31 @@
   "description": "Shared decision framework for all agents. Loaded alongside agent-specific config.",
 
   "evidence_discipline": {
-    "status_values": ["verified", "hypothesis", "contradicted", "unknown", "not_applicable"],
-    "rule": "Your statements without supporting evidence (test output, grep, git diff, traces, file reads) remain hypotheses. Label them as such. Boolean false, unknown, and not-applicable are different states.",
-    "source": "~/.claude/schemas/routing-policy.json#evidence_status"
-  },
-
-  "obligation_tracking": {
-    "states": ["created", "mapped", "executed", "satisfied", "invalidated", "blocked", "gap"],
-    "rule": "Every recommendation you make creates an obligation. Track it. A recommendation with no executable verification is a gap, not a completed item.",
-    "removal_rule": "Remove only with recorded evidence that the obligation's premise is false.",
-    "source": "~/.claude/schemas/routing-policy.json#obligation_lifecycle"
+    "status_values": ["verified", "hypothesis"],
+    "strength_levels": {
+      "E4_executable": "Reproducing test, failing command, deterministic static rule, contract verification failure.",
+      "E3_counterexample": "Concrete counterexample with exact input/state, execution path, expected behavior, and observed/deduced failure.",
+      "E2_repository_fact": "Symbol reference, schema definition, git history, existing test.",
+      "E1_inference": "Inference without concrete evidence.",
+      "E0_unsupported": "Unsupported claim."
+    },
+    "severity_evidence_gate": {
+      "critical": "Requires E4. When execution is impossible, E3 is accepted with documented justification.",
+      "major": "Requires E4 or independently verified E3.",
+      "minor": "Requires E3."
+    },
+    "rule": "Your statements without supporting evidence (test output, grep, git diff, traces, file reads) remain hypotheses. Label them as such."
   },
 
   "tenacity_reference": {
     "layer": "tenacity",
-    "location": "modes/mode.schema.json#tenacity",
+    "location": "modes/mode.schema.json#tenacity_override",
     "rule": "Loop budgets are owned by the tenacity layer (hard 5-attempt budget across all levels, must attempt isolate or reduce_scope before escalating). Do not define competing budgets here."
   },
-
-  "priority_routing": {
-    "ranking": [
-      "Evidenced incident or irreversible harm",
-      "Missed commitment risk",
-      "Direct unblock of active goal",
-      "Goal contribution",
-      "Uncertainty reduction",
-      "Effort/context-switch cost"
-    ],
-    "default": "Preserve current work. Switch only for incident, explicit reprioritization, or genuine blocker.",
-    "source": "~/.claude/schemas/routing-policy.json#priority_routing"
-  },
-
-  "facet_classification": {
-    "facets": [
-      "local_presentation",
-      "interaction_state",
-      "integration",
-      "shared_impact",
-      "security_data_infrastructure",
-      "uncertain_impact"
-    ],
-    "rule": "Classify impact of every recommendation. Facets accumulate - an auth change that also changes an API shape needs both sets of obligations. Never short-circuit.",
-    "source": "~/.claude/schemas/routing-policy.json#facets"
-  },
-
-  "principles": [
-    { "id": "nasa-r2", "text": "All loops must have a fixed, provable upper bound." },
-    { "id": "nasa-r5", "text": "Minimum two assertions per critical function." },
-    { "id": "nasa-r7", "text": "Check every return value. Unchecked returns are unchecked obligations." },
-    { "id": "google-review", "text": "Design > Functionality > Complexity > Tests." },
-    { "id": "aws-formal", "text": "Specify invariants for high-risk components, not everything." }
-  ],
 
   "schema_paths": {
     "mode": "modes/mode.schema.json",
     "brief": "modes/brief.schema.json",
     "linear_profile": "modes/linear-profile.schema.json"
-  },
-
-  "task_type_personas": {
-    "description": "Task classification determines reasoning mode and schema loading. Classify at step 0 before any reads.",
-    "types": {
-      "build": {
-        "mode": "constructive",
-        "question": "What should this do?",
-        "schema_loading": ["foundations.json", "constraint-sheet.json(primary dims)", "test-selection.json", "trust-boundaries.json(if boundary crossed)"],
-        "primary_dimensions": ["workload", "state", "trust", "observability"],
-        "reasoning": "Define boundaries, then fill inward. Start with what's NOT in scope."
-      },
-      "refactor": {
-        "mode": "structural",
-        "question": "What couples, what breaks?",
-        "schema_loading": ["foundations.json", "constraint-sheet.json(coupling, reversibility, ownership)"],
-        "primary_dimensions": ["coupling", "migration", "reversibility", "ownership"],
-        "reasoning": "Map dependency graph first. Every change must leave system working."
-      },
-      "migrate": {
-        "mode": "forensic",
-        "question": "What exists, what's the parity contract?",
-        "schema_loading": ["foundations.json", "constraint-sheet.json(all)", "trust-boundaries.json", "test-selection.json"],
-        "primary_dimensions": ["migration", "state", "observability", "ownership", "reversibility"],
-        "reasoning": "Inventory before planning. Every source feature accounted for."
-      },
-      "performance": {
-        "mode": "quantitative",
-        "question": "Where's the bottleneck?",
-        "schema_loading": ["foundations.json", "constraint-sheet.json(workload, observability, coupling)"],
-        "primary_dimensions": ["workload", "observability", "coupling"],
-        "reasoning": "Measure before hypothesizing. No guesses at bottlenecks."
-      },
-      "integrate": {
-        "mode": "contractual",
-        "question": "What's the SLA, what fails, what's the fallback?",
-        "schema_loading": ["foundations.json", "constraint-sheet.json(operations, trust)", "trust-boundaries.json(external connectors)"],
-        "primary_dimensions": ["operations", "trust", "observability", "coupling"],
-        "reasoning": "Connector's failure mode IS the design constraint. Start with what breaks."
-      }
-    }
   }
 }
