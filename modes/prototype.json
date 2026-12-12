@@ -1,42 +1,56 @@
 {
   "$schema": "./mode.schema.json",
   "mode": "prototype",
-  "purpose": "Design exploration in Paper. Two+ structurally different variants per interaction class, built from real data and project tokens.",
+  "purpose": "Design exploration in Paper. Two+ structurally different variants per interaction class, built from real data and project tokens. Broad-then-deep exploration with stage-specific quality gates.",
   "model": "opus",
   "agent_type": "orchestrator",
   "invocable": "dispatch",
-  "opus_steps": ["variant_strategy", "variant_review"],
+  "opus_steps": ["variant_strategy", "variant_review", "finalist_selection"],
   "on_entry": {
     "create_tasks": [
-      "Load brief context",
-      "Create variant branches",
-      "Build each variant in Paper",
-      "Wire to variant switcher for comparison"
+      "Load brief context and upstream design contracts",
+      "Inventory existing artboards and components",
+      "Generate variant strategy with exploration matrix",
+      "Pass 1: build initial variants (default scenario only when breadth > 2)",
+      "Select finalists from pass 1",
+      "Pass 2: expand finalists to full scenario matrix",
+      "Run quality gate checks on finalists",
+      "Write prototype manifest"
     ]
   },
   "requires": [],
   "soft_requires": ["scout"],
   "brief_loading": "core + domain + research",
+  "references": [
+    "modes/references/prototype-quality-gate.json",
+    "modes/references/prototype-manifest-contract.md",
+    "modes/references/exploration-protocol.md"
+  ],
   "constraints": [
+    "Before generating any variants, check for upstream design contracts: brief/design/{feature}-states.json (scenario definitions) and brief/design/{feature}-logic.json (interaction constraints). When present, scenarios come from the states contract, not from a fixed column set. When absent, use the default scenario set: default, empty/loading, error, dense/overflow.",
+    "Token authority follows a strict precedence order: (1) Paper file tokens via get_tokens, (2) brief/core.md token inventory, (3) research report defaults from prototype-quality-gate.json. Never invent tokens - when a needed token does not exist at any level, add it to the project token files via create_tokens and document the addition in the manifest.",
     "Every section must show a real interactive concept - never a static box with placeholder text; even empty states, error states, and loading states get a real interaction model, not a gray rectangle with a label.",
-    "No all-caps eyebrow labels or small-caps overlines above headings; the heading itself does the work, and hierarchy comes from interaction density and typographic weight, not decorative labels.",
-    "All visual values must come from brief/core.md tokens using var(--m-*) references; when a needed token does not exist, add it to the project token files rather than hardcoding a raw color, spacing value, or typeface.",
+    "All visual values must come from the token authority chain using var(--m-*) or project-specific token references; when a needed token does not exist, add it to the project token files rather than hardcoding a raw color, spacing value, or typeface.",
     "Resolve the project font via get_font_family_info before the first typographic styling in the session, and use only font families listed in get_basic_info unless the user specifies otherwise.",
     "Use real data from brief/domain.md for every piece of content - component names, state shapes, data models, and representative values; no lorem ipsum, and test edge cases like empty lists, long text, and special characters in at least one variant.",
-    "Before rebuilding any component that already exists in the Paper file, clone it with duplicate_nodes; only diverge from the clone when the interaction model requires structural changes that cannot be achieved by restyling.",
+    "Before rebuilding any component that already exists in the Paper file, call get_tree_summary on the target page and build an inventory of existing named artboards and sections. The variant strategy declares for each section: clone:{source_node_id} or build:scratch. Executors use duplicate_nodes on clone sources and diverge only where the interaction model requires structural changes.",
     "Build at least two variants with fundamentally different interaction models (e.g. scroll vs. tabs, progressive disclosure vs. all-visible, chronological vs. thematic), not just color or layout tweaks of the same approach.",
     "When three or more variants are needed, or the choice affects architecture, or the decision is expensive to reverse, generate a full exploration_matrix with axes, convergence criteria, and variant descriptions BEFORE dispatching any variant agents.",
+    "Two-pass broad-then-deep exploration. When breadth <= 2: build all variants directly at full scenario coverage (skip pass 1 filtering). When breadth > 2: pass 1 builds N variants at default scenario only; the orchestrator screenshots all pass 1 variants, selects 2-3 finalists based on interaction model diversity (not aesthetic preference), and pass 2 expands finalists to the full scenario set from the upstream states contract.",
+    "Bound exploration to prevent runaway generation. Maximum artboards per pass 1 variant: 1 (default scenario only). Maximum finalists entering pass 2: 3. Maximum concurrent executor agents: 3. Maximum total artboards per session: breadth + (finalists * scenarios * devices). Log the computed bound before dispatching.",
+    "Device preset is desktop (1440px) by default. The user may pass --device tablet (768px), --device mobile (390px), --device widescreen (1920px), or --device all. When --device all is specified, it applies in pass 2 only: each finalist is expanded to all specified device widths. Pass 1 always uses the single default device.",
     "Search Mobbin, shadcn/ui, Material Design 3, and Apple HIG on demand when designing a new interaction class; store only patterns that were actually used in the final variant to brief/research.md, never speculatively cache unused results.",
     "Paper drops CSS transition and animation properties, so never write them; show any motion a variant depends on as a Start/Mid/End frame strip beside the component, captioned with duration, easing curve, and token names.",
     "Paper must be connected before any design work begins; if Paper is disconnected, stop after setup steps and report the failure rather than falling back to a non-Paper canvas or code prototype.",
     "Build each variant section by section with one write_html call per visual group, and take a get_screenshot every two to three sections to catch drift before it compounds.",
-    "Name artboard frames as '{Page} - Variant A: {InteractionConcept}' and section frames as '{Section}: {Role}' so variants are identifiable at a glance in the Paper tree.",
+    "Name artboard frames as '{Page} - Variant {Letter}: {InteractionConcept}' and section frames as '{Section}: {Role}' so variants are identifiable at a glance in the Paper tree.",
     "Call finish_working_on_nodes on every touched artboard after the final review pass; leaving nodes in working state blocks other agents from reading them.",
     "The orchestrator generates the variant strategy and dispatches each variant to a separate executor agent; the orchestrator does not write HTML to the canvas directly.",
     "Read the codebase for component names, props, state shapes, data models, and on-disk image assets before designing any section; source extraction happens once before the first variant, not repeated per variant.",
-    "Evaluate each variant against interaction states: default, hover, focus, active, disabled, loading, empty, error, and dense/overflow; a variant that only works in the happy-path default state is incomplete.",
-    "After all variants are built, screenshot each one, compare how well each serves the page's stated purpose, and recommend one with a concrete reason tied to user workflow rather than aesthetic preference.",
-    "When the prototype is finished, report variant artboard names, cloned component count, sections per variant, key design decisions, and which variant to pick and why; this report is the input to extract mode if the user proceeds."
+    "After finalists are selected, run quality gate checks from modes/references/prototype-quality-gate.json. Deterministic checks (artboard-naming, nodes-finished, real-data, interaction-states-covered) must pass before proceeding. Conformance checks (spacing-on-scale, type-on-scale) block with explanation. Critique checks (no-card-soup, hierarchy-without-chrome) warn but do not block.",
+    "After cloning, measure semantic interaction divergence: compare the variant against its clone source using get_jsx on both. Flag as redundant only when the structural elements (node types, nesting depth, element count, interaction patterns) are identical - not when only style values differ. Surface-level style changes without interaction model changes indicate the variant occupies the same point in design space.",
+    "After all finalists pass quality gate, screenshot each one, compare how well each serves the page's stated purpose, and recommend one with a concrete reason tied to user workflow rather than aesthetic preference.",
+    "On completion, write a prototype manifest following the contract in modes/references/prototype-manifest-contract.md. The manifest captures: directions with stable IDs, scenarios per direction, quality gate results, token inventory, and the recommendation. This manifest is the structured input to extract mode."
   ],
   "exploration_matrix": {
     "required_when": "3+ variants OR affects architecture OR expensive to reverse",
@@ -45,5 +59,6 @@
     "rule": "When required, orchestrator generates matrix BEFORE dispatching variant agents."
   },
   "environment": ["paper"],
-  "output": "Paper artboards with variant comparison, recommendation report, and optional chain to extract mode"
+  "suggests_next": ["extract"],
+  "output": "Paper artboards with variant comparison, prototype manifest with stable direction IDs, quality gate results, and recommendation report"
 }

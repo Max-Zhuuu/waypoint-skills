@@ -1,0 +1,27 @@
+{
+  "baseline_id": "W1",
+  "description": "Revised prototype architecture with two-pass exploration, quality gates, design contracts, and prototype manifest",
+  "snapshot_date": "2026-12-11",
+  "parent_baseline": "B0",
+  "mode_definition": "prototype.json",
+  "constraints_count": 24,
+  "has_quality_gate": true,
+  "has_breadth_parameter": true,
+  "has_device_presets": true,
+  "has_suggests_next": true,
+  "has_upstream_handoff": true,
+  "has_two_pass_flow": true,
+  "has_manifest_output": true,
+  "changes_from_B0": [
+    "Added breadth parameter with two-pass broad-then-deep flow",
+    "Added device presets (desktop default, --device flag)",
+    "Replaced fixed state columns with feature-specific scenarios from upstream design contract",
+    "Added scaffold duplication with semantic divergence check",
+    "Added tiered quality gate (deterministic/conformance/critique)",
+    "Added upstream design contract consumption (brief/design/*.json)",
+    "Added explicit token authority chain with precedence order",
+    "Added prototype manifest output with stable direction IDs",
+    "Added exploration bounds (max artboards, max concurrent agents)",
+    "Added suggests_next: extract"
+  ]
+}

@@ -55,6 +55,14 @@
       "type": "string",
       "description": "Session-scoped sequential finding tag, e.g. F-1, F-2. Unique within a single review session."
     },
+    "file_path": {
+      "type": "string",
+      "description": "Path to the file containing the finding."
+    },
+    "line": {
+      "type": "integer",
+      "description": "Line number in the file, when applicable."
+    },
     "severity": {
       "type": "string",
       "enum": ["critical", "major", "minor"],
@@ -103,5 +111,6 @@
   },
   "on_exit": { "add_labels": [{"name": "in-review", "color": "#8b5cf6", "description": "Code review complete - ready for ship", "create_if_missing": true}] },
   "environment": ["git", "linear", "github"],
+  "suggests_next": ["ship"],
   "output": "Findings note (throwaway) with fix/skip/escalate routing per finding, channel-tagged, schema-validated. Reviewed-state entry in trusted config."
 }

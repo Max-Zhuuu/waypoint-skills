@@ -1,0 +1,52 @@
+{
+  "baseline_id": "B0",
+  "description": "Existing prototype mode as of v4-proposal branch before any architectural changes",
+  "snapshot_date": "2026-12-11",
+  "snapshot_commit": "f26af5f",
+  "mode_definition": "prototype.json",
+  "constraints_count": 19,
+  "has_quality_gate": false,
+  "has_breadth_parameter": false,
+  "has_device_presets": false,
+  "has_suggests_next": false,
+  "has_upstream_handoff": false,
+  "has_two_pass_flow": false,
+  "evaluation_tasks": [
+    {
+      "id": "T1",
+      "category": "data-dense",
+      "description": "Vessel comparison table with sortable columns, filters, and pagination"
+    },
+    {
+      "id": "T2",
+      "category": "complex-interaction",
+      "description": "Multi-step form wizard with conditional branching and validation"
+    },
+    {
+      "id": "T3",
+      "category": "component-reuse",
+      "description": "Dashboard layout reusing existing chart and stat card primitives"
+    },
+    {
+      "id": "T4",
+      "category": "responsive",
+      "description": "Navigation sidebar that collapses to bottom bar on mobile"
+    },
+    {
+      "id": "T5",
+      "category": "async-states",
+      "description": "Data grid with loading skeletons, error recovery, and empty state"
+    }
+  ],
+  "metrics": [
+    "artifact_correctness",
+    "scenario_coverage",
+    "direction_diversity",
+    "design_system_conformance",
+    "blind_preference",
+    "extraction_rework",
+    "token_cost",
+    "tool_calls",
+    "elapsed_time"
+  ]
+}

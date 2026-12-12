@@ -433,7 +433,7 @@ def reference_protocol_files_exist(modes):
     """Referenced protocol files in modes/references/ exist on disk."""
     violations = []
     repo = Path(modes[next(iter(modes))]["_path"]).parent.parent
-    ref_pat = re.compile(r"modes/references/([a-z][-a-z]*\.md)")
+    ref_pat = re.compile(r"modes/references/([a-z][-a-z]*\.(?:md|json))")
 
     seen = set()
     for name, data in modes.items():
@@ -446,6 +446,30 @@ def reference_protocol_files_exist(modes):
                         violations.append(
                             f"{name}:{i} references modes/references/{m.group(1)} "
                             f"which does not exist"
+                        )
+
+        for ref in data.get("references", []):
+            ref_file = ref.replace("modes/references/", "")
+            if ref_file not in seen:
+                seen.add(ref_file)
+                ref_path = repo / ref
+                if not ref_path.exists():
+                    violations.append(
+                        f"{name} references array contains '{ref}' "
+                        f"which does not exist"
+                    )
+
+    overrides = load_overrides(repo)
+    for ov_name, ov_data in overrides.items():
+        for i, c in enumerate(ov_data.get("constraints", []), 1):
+            for m in ref_pat.finditer(c):
+                ref_path = repo / "modes" / "references" / m.group(1)
+                if m.group(1) not in seen:
+                    seen.add(m.group(1))
+                    if not ref_path.exists():
+                        violations.append(
+                            f"override:{ov_name}:{i} references "
+                            f"modes/references/{m.group(1)} which does not exist"
                         )
 
     return violations
@@ -475,6 +499,99 @@ def combined_constraint_budget(modes):
                         f"({ov_count}) = {total} constraints "
                         f"(hard cap: {CONSTRAINT_HARD_CAP})"
                     )
+
+    return violations
+
+
+# ---------------------------------------------------------------------------
+# Failure class: ROUTE-1 - suggests_next referential integrity
+# Every mode in suggests_next must name a real mode.
+# ---------------------------------------------------------------------------
+@invariant
+def suggests_next_references_exist(modes):
+    """Every suggests_next entry names an existing mode."""
+    violations = []
+    mode_names = set(modes.keys())
+    for name, data in modes.items():
+        for target in data.get("suggests_next", []):
+            if target not in mode_names:
+                violations.append(
+                    f"{name} suggests_next contains '{target}' which is not a known mode"
+                )
+    return violations
+
+
+# ---------------------------------------------------------------------------
+# Failure class: ROUTE-2 - suggests_next does not bypass prerequisites
+# A mode should not suggest a mode that hard-requires something the
+# suggesting mode does not produce or require.
+# ---------------------------------------------------------------------------
+@soft_invariant
+def suggests_next_respects_prerequisites(modes):
+    """suggests_next targets with hard prerequisites are reachable."""
+    violations = []
+    for name, data in modes.items():
+        for target in data.get("suggests_next", []):
+            if target not in modes:
+                continue
+            target_requires = modes[target].get("requires", [])
+            if target_requires and name not in target_requires:
+                chain_ok = False
+                for req in target_requires:
+                    if req in modes:
+                        req_suggests = modes[req].get("suggests_next", [])
+                        if target in req_suggests:
+                            chain_ok = True
+                            break
+                        req_requires = modes[req].get("requires", [])
+                        if not req_requires:
+                            chain_ok = True
+                            break
+                if not chain_ok:
+                    violations.append(
+                        f"{name} suggests {target} but {target} hard-requires "
+                        f"{target_requires} which {name} does not satisfy"
+                    )
+    return violations
+
+
+# ---------------------------------------------------------------------------
+# Failure class: FIND-2 - base_finding_shape completeness
+# Every mode with a finding_shape must include all base_finding_shape fields.
+# ---------------------------------------------------------------------------
+@invariant
+def base_finding_shape_completeness(modes):
+    """Modes with finding_shape include all base_finding_shape fields."""
+    violations = []
+    repo = Path(modes[next(iter(modes))]["_path"]).parent.parent
+    schema_path = repo / "modes" / "mode.schema.json"
+
+    base_fields = set()
+    try:
+        with open(schema_path, encoding="utf-8") as f:
+            schema = json.load(f)
+        base_fields = set(
+            schema.get("$defs", {})
+            .get("base_finding_shape", {})
+            .get("properties", {})
+            .keys()
+        )
+    except (FileNotFoundError, json.JSONDecodeError, KeyError):
+        return violations
+
+    if not base_fields:
+        return violations
+
+    for name, data in modes.items():
+        fs = data.get("finding_shape")
+        if not fs:
+            continue
+        mode_fields = set(fs.keys())
+        missing = base_fields - mode_fields
+        if missing:
+            violations.append(
+                f"{name} finding_shape is missing base fields: {sorted(missing)}"
+            )
 
     return violations
 

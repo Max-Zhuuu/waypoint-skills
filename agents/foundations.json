@@ -14,7 +14,8 @@
     "severity_evidence_gate": {
       "critical": "Requires E4. When execution is impossible, E3 is accepted with documented justification.",
       "major": "Requires E4 or independently verified E3.",
-      "minor": "Requires E3."
+      "minor": "Requires E3.",
+      "below_floor": "E1 and E0 findings are not emitted. Modes may define escalation paths for domain-knowledge gaps (e.g. review mode allows E1/E0 with fix_preference: escalate)."
     },
     "rule": "Your statements without supporting evidence (test output, grep, git diff, traces, file reads) remain hypotheses. Label them as such."
   },

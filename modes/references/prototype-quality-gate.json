@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "description": "Quality gate for prototype mode. Checks are categorized by verification method: deterministic (tool-verifiable), conformance (design-system rules), and critique (subjective judgment).",
+  "resolution_order": ["paper_tokens", "brief_core", "research_defaults"],
+  "defaults": {
+    "$spacing": [0, 2, 4, 8, 12, 16, 24, 32, 48, 64],
+    "$type_scale": [12, 13, 14, 16, 20, 24, 32],
+    "$line_height_ratio": [1.15, 1.3, 1.5],
+    "$radii": [0, 2, 4, 6, 8, 12, 16],
+    "$device_widths": {
+      "widescreen": 1920,
+      "desktop": 1440,
+      "tablet": 768,
+      "mobile": 390,
+      "freeform": "fit-content"
+    }
+  },
+  "checks": [
+    {
+      "id": "artboard-naming",
+      "category": "structure",
+      "tier": "deterministic",
+      "method": "tree_check",
+      "tool": "get_tree_summary",
+      "assert": {
+        "pattern": "^.+ - Variant [A-Z]: .+$"
+      },
+      "fail_action": "block",
+      "rule": "Every artboard frame must be named '{Page} - Variant {Letter}: {InteractionConcept}'. No unnamed 'Frame' nodes."
+    },
+    {
+      "id": "nodes-finished",
+      "category": "cleanup",
+      "tier": "deterministic",
+      "method": "tree_check",
+      "tool": "finish_working_on_nodes",
+      "fail_action": "block",
+      "rule": "All touched artboards must have finish_working_on_nodes called. No nodes left in working state."
+    },
+    {
+      "id": "real-data",
+      "category": "content",
+      "tier": "deterministic",
+      "method": "tree_check",
+      "tool": "get_jsx",
+      "fail_action": "block",
+      "rule": "No lorem ipsum, no 'Label', no 'Item 1/2/3'. All text content from brief/domain.md data models. Use get_tree_summary for orientation, then get_jsx on sections to access actual text node content for verification."
+    },
+    {
+      "id": "interaction-states-covered",
+      "category": "completeness",
+      "tier": "deterministic",
+      "method": "tree_check",
+      "tool": "get_tree_summary",
+      "fail_action": "block",
+      "rule": "Scenario artboards from the feature's states contract must all be present for each finalist. Verify by matching artboard names against brief/design/{feature}-states.json scenario IDs."
+    },
+    {
+      "id": "motion-frame-strip",
+      "category": "motion",
+      "tier": "deterministic",
+      "method": "tree_check",
+      "tool": "get_tree_summary",
+      "fail_action": "warn",
+      "rule": "Any motion a variant depends on must be shown as a Start/Mid/End frame strip beside the component with duration, easing, and token names. Paper drops CSS transitions."
+    },
+    {
+      "id": "spacing-on-scale",
+      "category": "spatial",
+      "tier": "conformance",
+      "method": "computed",
+      "tool": "get_computed_styles",
+      "assert": {
+        "properties": ["gap", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft"],
+        "scale": "$spacing",
+        "unit": "px"
+      },
+      "fail_action": "block",
+      "rule": "Every gap and padding must use a value from the spacing scale. Verified via get_computed_styles on section roots.",
+      "caveat": "get_computed_styles returns resolved values, not authored tokens. This check verifies scale membership, not token provenance."
+    },
+    {
+      "id": "type-on-scale",
+      "category": "typography",
+      "tier": "conformance",
+      "method": "computed",
+      "tool": "get_computed_styles",
+      "assert": {
+        "properties": ["fontSize"],
+        "scale": "$type_scale",
+        "unit": "px"
+      },
+      "fail_action": "block",
+      "rule": "Every font-size must use a value from the type scale."
+    },
+    {
+      "id": "token-provenance",
+      "category": "tokens",
+      "tier": "conformance",
+      "method": "source_check",
+      "tool": "get_jsx",
+      "fail_action": "warn",
+      "rule": "Color and typography values in get_jsx output should use token references (var(--m-*) or var(--color-*)) rather than raw hex or hardcoded values. This is a source-level check on the JSX output, not a computed-style check.",
+      "caveat": "Paper's get_jsx may return resolved values depending on how nodes were authored. This check is best-effort - confirmed provenance requires comparing against Paper's token definitions via get_tokens."
+    },
+    {
+      "id": "structural-divergence",
+      "category": "redundancy",
+      "tier": "conformance",
+      "method": "computed",
+      "tool": "get_jsx",
+      "fail_action": "warn",
+      "rule": "Clone-then-diff check: compare get_jsx output of variant against its clone source. Flag as redundant if the structural elements (node types, nesting, element count) are identical and only style values differ. Measure semantic interaction divergence, not raw JSX string diff."
+    },
+    {
+      "id": "no-card-soup",
+      "category": "hierarchy",
+      "tier": "critique",
+      "method": "screenshot_review",
+      "tool": "get_screenshot",
+      "rule": "No more than 30% of section area enclosed in same-elevation cards. Hierarchy comes from spacing and weight, not containers.",
+      "fail_action": "warn"
+    },
+    {
+      "id": "hierarchy-without-chrome",
+      "category": "hierarchy",
+      "tier": "critique",
+      "method": "screenshot_review",
+      "tool": "get_screenshot",
+      "rule": "Remove all cards, shadows, borders, and background fills mentally. The hierarchy must still parse from spacing and typography alone.",
+      "fail_action": "warn"
+    },
+    {
+      "id": "no-decorative-labels",
+      "category": "typography",
+      "tier": "critique",
+      "method": "screenshot_review",
+      "tool": "get_screenshot",
+      "rule": "No all-caps eyebrow labels or small-caps overlines above headings. Heading does the work.",
+      "fail_action": "warn"
+    },
+    {
+      "id": "no-gradient-hero",
+      "category": "anti-pattern",
+      "tier": "critique",
+      "method": "screenshot_review",
+      "tool": "get_screenshot",
+      "rule": "No decorative gradient backgrounds, centered hero sections, or marketing-style layouts in a data-heavy product prototype.",
+      "fail_action": "warn"
+    }
+  ],
+  "exit_checklist": [
+    "Scenario artboards present for each finalist (feature-specific, not fixed columns)",
+    "Spacing on scale (no arbitrary px values)",
+    "Typography on scale",
+    "Real data from domain brief in every text element",
+    "Artboards named correctly (no unnamed Frame nodes)",
+    "Motion shown as frame strips where needed",
+    "No decorative containers, gradients, or marketing patterns",
+    "Clone-then-diff passed for all cloned variants",
+    "finish_working_on_nodes called on all artboards"
+  ]
+}

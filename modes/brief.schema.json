@@ -39,6 +39,48 @@
         "backend_commit_hash": {
           "type": "string",
           "description": "Commit hash from sibling backend repo for cross-repo briefs (e.g. domain.md depending on backend contracts)."
+        },
+        "backend_unavailable": {
+          "type": "boolean",
+          "description": "True when sibling backend repo folder is not available. Downstream modes know the domain brief may be stale."
+        },
+        "building": {
+          "type": "object",
+          "description": "Lock state for parallel agent coordination. Each agent writes a building status before starting and clears it on completion.",
+          "properties": {
+            "status": { "type": "string", "enum": ["building", "complete"] },
+            "target": { "type": "string", "description": "Brief file being built." },
+            "agent": { "type": "string", "description": "Agent identifier holding the lock." },
+            "started_at": { "type": "string", "format": "date-time" }
+          }
+        },
+        "graph_edges": {
+          "type": "array",
+          "description": "Context graph diff emitted on brief refresh. Enables audit mode to detect drift without re-reading every brief.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": { "type": "string" },
+              "to": { "type": "string" },
+              "type": { "type": "string", "enum": ["source", "brief", "external"] }
+            },
+            "required": ["from", "to", "type"]
+          }
+        },
+        "scout_evidence_index": {
+          "type": "object",
+          "description": "Compact evidence index published after scout observation pass. Keys are claim IDs, values are claim metadata.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "scope": { "type": "string" },
+              "evidence_tag": { "type": "string" }
+            }
+          }
+        },
+        "tier_ambiguity": {
+          "type": "string",
+          "description": "Note explaining ambiguous tier detection (e.g. CI config exists but is disabled)."
         }
       },
       "required": ["brief_type", "source_commit_hashes", "content_hash", "build_timestamp"],

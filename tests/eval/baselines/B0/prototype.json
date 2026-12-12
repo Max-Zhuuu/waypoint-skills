@@ -1,0 +1,49 @@
+{
+  "$schema": "./mode.schema.json",
+  "mode": "prototype",
+  "purpose": "Design exploration in Paper. Two+ structurally different variants per interaction class, built from real data and project tokens.",
+  "model": "opus",
+  "agent_type": "orchestrator",
+  "invocable": "dispatch",
+  "opus_steps": ["variant_strategy", "variant_review"],
+  "on_entry": {
+    "create_tasks": [
+      "Load brief context",
+      "Create variant branches",
+      "Build each variant in Paper",
+      "Wire to variant switcher for comparison"
+    ]
+  },
+  "requires": [],
+  "soft_requires": ["scout"],
+  "brief_loading": "core + domain + research",
+  "constraints": [
+    "Every section must show a real interactive concept - never a static box with placeholder text; even empty states, error states, and loading states get a real interaction model, not a gray rectangle with a label.",
+    "No all-caps eyebrow labels or small-caps overlines above headings; the heading itself does the work, and hierarchy comes from interaction density and typographic weight, not decorative labels.",
+    "All visual values must come from brief/core.md tokens using var(--m-*) references; when a needed token does not exist, add it to the project token files rather than hardcoding a raw color, spacing value, or typeface.",
+    "Resolve the project font via get_font_family_info before the first typographic styling in the session, and use only font families listed in get_basic_info unless the user specifies otherwise.",
+    "Use real data from brief/domain.md for every piece of content - component names, state shapes, data models, and representative values; no lorem ipsum, and test edge cases like empty lists, long text, and special characters in at least one variant.",
+    "Before rebuilding any component that already exists in the Paper file, clone it with duplicate_nodes; only diverge from the clone when the interaction model requires structural changes that cannot be achieved by restyling.",
+    "Build at least two variants with fundamentally different interaction models (e.g. scroll vs. tabs, progressive disclosure vs. all-visible, chronological vs. thematic), not just color or layout tweaks of the same approach.",
+    "When three or more variants are needed, or the choice affects architecture, or the decision is expensive to reverse, generate a full exploration_matrix with axes, convergence criteria, and variant descriptions BEFORE dispatching any variant agents.",
+    "Search Mobbin, shadcn/ui, Material Design 3, and Apple HIG on demand when designing a new interaction class; store only patterns that were actually used in the final variant to brief/research.md, never speculatively cache unused results.",
+    "Paper drops CSS transition and animation properties, so never write them; show any motion a variant depends on as a Start/Mid/End frame strip beside the component, captioned with duration, easing curve, and token names.",
+    "Paper must be connected before any design work begins; if Paper is disconnected, stop after setup steps and report the failure rather than falling back to a non-Paper canvas or code prototype.",
+    "Build each variant section by section with one write_html call per visual group, and take a get_screenshot every two to three sections to catch drift before it compounds.",
+    "Name artboard frames as '{Page} - Variant A: {InteractionConcept}' and section frames as '{Section}: {Role}' so variants are identifiable at a glance in the Paper tree.",
+    "Call finish_working_on_nodes on every touched artboard after the final review pass; leaving nodes in working state blocks other agents from reading them.",
+    "The orchestrator generates the variant strategy and dispatches each variant to a separate executor agent; the orchestrator does not write HTML to the canvas directly.",
+    "Read the codebase for component names, props, state shapes, data models, and on-disk image assets before designing any section; source extraction happens once before the first variant, not repeated per variant.",
+    "Evaluate each variant against interaction states: default, hover, focus, active, disabled, loading, empty, error, and dense/overflow; a variant that only works in the happy-path default state is incomplete.",
+    "After all variants are built, screenshot each one, compare how well each serves the page's stated purpose, and recommend one with a concrete reason tied to user workflow rather than aesthetic preference.",
+    "When the prototype is finished, report variant artboard names, cloned component count, sections per variant, key design decisions, and which variant to pick and why; this report is the input to extract mode if the user proceeds."
+  ],
+  "exploration_matrix": {
+    "required_when": "3+ variants OR affects architecture OR expensive to reverse",
+    "not_required": "Simple 2-variant A/B uses inline comparison without full matrix schema",
+    "format": "{ target, axes[], variants[], convergence_criteria }",
+    "rule": "When required, orchestrator generates matrix BEFORE dispatching variant agents."
+  },
+  "environment": ["paper"],
+  "output": "Paper artboards with variant comparison, recommendation report, and optional chain to extract mode"
+}

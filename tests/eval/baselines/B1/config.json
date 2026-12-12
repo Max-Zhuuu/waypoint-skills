@@ -1,0 +1,20 @@
+{
+  "baseline_id": "B1",
+  "description": "Existing prototype mode with the distilled design primer loaded as research brief context",
+  "snapshot_date": "2026-12-11",
+  "parent_baseline": "B0",
+  "mode_definition": "prototype.json",
+  "constraints_count": 19,
+  "has_quality_gate": false,
+  "has_breadth_parameter": false,
+  "has_device_presets": false,
+  "has_suggests_next": false,
+  "has_upstream_handoff": false,
+  "has_two_pass_flow": false,
+  "additional_context": "design-research-report.md loaded as brief/research.md",
+  "changes_from_B0": [
+    "Same mode definition as B0",
+    "Design research report distilled and loaded as research brief",
+    "Measures whether adding research context alone improves output quality"
+  ]
+}

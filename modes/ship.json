@@ -47,6 +47,9 @@
     "On successful CI, report the PR URL and final CI status as the mode output, including the branch name and target branch for traceability.",
     "If the issue lacks the in-review label but has a merged PR, treat it as a manual regression. Re-verify the review output before marking as shipped."
   ],
+  "references": [
+    "modes/references/tenacity-protocol.md"
+  ],
   "fix_preference": [
     "Fix the CI or lint issue inline on the same branch before pushing again",
     "If the fix requires a code change, commit it as a separate fixup commit rather than amending the original",
