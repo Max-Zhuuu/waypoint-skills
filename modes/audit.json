@@ -29,7 +29,7 @@
 
     "Finding types are fixed: 'stale' (doc behind code - most common), 'phantom' (doc describes deleted code), 'contradiction' (doc and code disagree on behavior), 'gap' (code with no corresponding doc where one is expected), 'dead_ref' (broken link, path, or wikilink), 'orphan' (brief or doc not reachable from any index or context graph).",
     "Every finding includes: type, file_path, line (when applicable), evidence (what the doc says vs what the code does), confidence ('verified' for deterministic checks, 'hypothesis' for semantic), and recommendation ('fix' for simple updates, 'flag' for judgment calls, 'delete' for phantoms and orphans).",
-    "Default stance is suspicion: treat every doc claim as potentially stale until verified against current code. But do not generate false positives from ambiguity - if a claim is vague enough to be defensibly true, mark it as 'hypothesis' with a note about what specifically to check, rather than asserting it is wrong.",
+    "Default stance is suspicion: treat every doc claim as potentially stale until verified against current code. But do not generate false positives from ambiguity - if a claim is vague enough to be defensibly true, mark evidence_status as 'hypothesis' with a note about what specifically to check, rather than asserting it is wrong.",
     "Never auto-fix during audit. The audit mode produces findings; the user decides what to do. For brief files, the fix action is 'run scout to refresh'. For specs and ADRs, the fix action is 'update manually or flag for review'. For dead links, the fix action is 'delete reference or update path'.",
 
     "Progress reporting: for workspace-breadth audits, report progress as 'auditing {area}: {N}/{M} files checked, {K} findings so far'. This prevents the user from wondering if the audit is stuck on large codebases.",
@@ -58,7 +58,7 @@
       "type": "string",
       "description": "What the doc says vs what the code does. Concrete, not vague."
     },
-    "confidence": {
+    "evidence_status": {
       "type": "string",
       "enum": ["verified", "hypothesis"],
       "description": "verified: deterministic check confirmed. hypothesis: semantic comparison, needs human judgment."
