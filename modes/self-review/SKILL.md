@@ -1,7 +1,7 @@
 # /self-review - Stand-in Review and Ship Gate
 
 Automatically runs after `/tdd` or ultracode.
-Forks a tech-lead for context gathering, runs `/code-review`, fixes each finding in its own commit, verifies with mutation testing, then suggests `/ship`.
+Gathers context, runs a two-pass review, hardens each finding as a fix-then-test commit pair, verifies with mutation testing and positive control, drafts a PR body the reviewer can act on, then suggests `/ship`.
 
 ## Usage
 
@@ -12,42 +12,170 @@ Forks a tech-lead for context gathering, runs `/code-review`, fixes each finding
 
 Normally you don't invoke this directly - it triggers automatically after `/tdd` completes or when an ultracode workflow finishes.
 
-## What it does
+## Phases
 
-1. **Context gathering** (tech-lead fork):
-   - Reads the full diff against the base branch
-   - Loads the Linear issue (from branch name or commit messages)
-   - Reads CLAUDE.md files for the touched directories
-   - Maps affected trust boundaries and test layers
-   - Produces a one-page context brief for the reviewer
+### 1. Gather
 
-2. **Stand-in review** (code-review):
-   - Runs `/code-review high` with the context brief
-   - Collects findings with severity routing
+Fork a tech-lead to build a one-page context brief. The brief feeds the reviewer - without it, findings lack context.
 
-3. **Fix loop** (commit-per-finding):
-   - For each finding (critical first, then major):
-     - Fix in its own commit
-     - Commit message names the finding: `fix: [F-1] description`
-     - Add a regression test if the finding is testable
-     - Verify the fix doesn't break existing tests
-   - Minor findings are batched into one commit
-   - Skip findings routed to `escalate` - log them for the human reviewer
+The tech-lead fork:
+- Reads the full diff against the base branch (`git diff origin/<base>..HEAD`)
+- Loads the Linear issue (from branch name or commit messages)
+- Reads CLAUDE.md files for every directory the diff touches
+- Maps affected trust boundaries (auth, tenancy, billing, engine) and test layers (unit, structural, integration, e2e)
+- Identifies deployment impact: config changes, migration needs, feature flags, ops steps
+- Produces a context brief under 500 words
 
-4. **Mutation testing** (verify the tests catch the fix):
-   - For each critical/major fix, write 1-2 behavioral mutants
-   - Run the test suite against each mutant
-   - Report kill rate
-   - Positive control: run new tests against the merge base to prove they catch the original bug
+### 2. Review (two passes)
 
-5. **PR body generation** (Niles format):
-   - Title as behavioral assertion ("the system now does X")
-   - Labeled decisions (C1, C2...) with "overrulable by [reviewer]"
-   - Gates table with exact test counts per suite
-   - Mutant analysis summary
-   - Open questions routed to specific reviewers by domain
+**Pass 1: Stand-in review.** Run `/code-review high` with the context brief.
+Collect findings with severity (critical, major, minor) and routing (fix, escalate, for-[person]).
 
-6. **Suggest `/ship`**
+**Pass 2: Tidy read.** After the stand-in review, read the diff yourself - the full diff, not just the files the review flagged.
+Look for what an automated reviewer misses: naming inconsistencies, comment/code drift, edge cases the tests don't cover, trust boundary crossings.
+Add any new findings to the list with provenance "tidy read".
+
+### 3. Harden (fix-then-test pairs)
+
+Each finding becomes a **fix commit followed by a hardening test commit**.
+This is not optional - the test commit exists to prove the fix works and to kill mutants that survived without it.
+
+**For critical and major findings:**
+
+1. Fix in its own commit.
+   - Message: `fix: [F-N] behavioral description of what was wrong`
+   - The description is a falsifiable predicate, not a code-change summary.
+
+2. Test in the next commit.
+   - Message: `test: [F-N] what the test proves that nothing else did`
+   - The test commit message explains what was wrong with the existing coverage that let this finding survive.
+   - If a mutant of the fix would survive the existing tests, this commit kills it.
+
+3. Verify the fix doesn't break existing tests before moving to the next finding.
+
+**For minor findings:** batch fixes into one commit, batch tests into one commit.
+
+**For escalated findings:** don't fix. Log them in the PR body under "Open questions" routed to the right person.
+
+### 4. Verify (mutation testing + positive control)
+
+**Mutation testing.** For each critical/major fix:
+- Write 1-2 behavioral mutants (flip the condition, remove the guard, change the boundary).
+- Run the test suite against each mutant.
+- Every mutant must be killed. A surviving mutant means step 3's test commit is incomplete - go back and harden.
+
+**Positive control.** For every fix commit:
+- Check out the merge base's source files (just the changed ones, via `git show <base>:<file>`).
+- Run the new tests against them.
+- They must fail - this proves the tests catch the original bug, not just the current code shape.
+- Also run the positive control against each review-fix commit individually, not just the final head.
+
+**Skip conditions:**
+- Comment-only or doc-only changes: skip mutation testing entirely (no behavioral code to mutate).
+- If the code review produced zero findings: skip the fix loop, still run positive control if new tests exist.
+
+### 5. Draft (PR body)
+
+The PR body is the artifact the reviewer reads. Build it from a template, filling each section from the work above.
+
+**PR body template:**
+
+```markdown
+## Summary
+
+[1-3 sentences: what the user sees, not what the code does. Opens with the problem, ends with the worked example from the Linear issue if one exists.]
+
+## Deployment impact
+
+[What ops must do before or after merge. What happens if they don't. What to verify.
+If nothing: "No deployment impact. No migration, no new config, no manual step."]
+
+## For [Person] to decide
+
+[Decisions that need human approval. Each is a checkbox the reviewer checks to approve.
+Route by domain: infrastructure to Wilson, UX to Max, engine to Niles.
+Each has: the question, options, and a recommendation.]
+
+- [ ] **Q1:** [question]. Recommendation: [answer].
+- [ ] **Q2:** [question]. Recommendation: [answer].
+
+## Choices [Person] can overrule
+
+[Decisions the author made that the reviewer can reverse. Labeled C1, C2, etc.]
+
+- **C1, [description]:** [what was decided and why]. Overrulable by [person].
+- **C2, [description]:** [what was decided and why]. Overrulable by [person].
+
+## Review findings and fixes
+
+[What the stand-in review found and what became of each finding.]
+
+| ID | Source | Severity | Description | Status |
+|----|--------|----------|-------------|--------|
+| F-1 | stand-in review | High | [description] | Fixed ([commit]) |
+| F-2 | tidy read | Nit | [description] | Fixed ([commit]) |
+| F-3 | stand-in review | Medium | [description] | Escalated to [person] |
+
+## Pre-existing issues fixed here
+
+[Bugs found in code this PR touches that existed before the PR.
+Each explains why it's fixed here rather than in a separate PR.]
+
+## Gates
+
+[Every test suite with exact pass counts, on the final commit, against a named base.]
+
+| Suite | Count | Status |
+|-------|-------|--------|
+| [suite] | [N] passed | pass |
+
+## Mutation testing
+
+[Summary: N mutants, N killed, 0 survived. Or "Skipped: [reason]".]
+
+[List notable mutants and what killed them.]
+
+## Positive control
+
+[For each fix: which tests fail on the merge base, confirming they catch the original bug.
+Or "Skipped: no behavioral code changed."]
+
+## Held-out tests
+
+[Tests written but not registered, because they depend on an overrulable decision.
+Each names the test, the decision it depends on, and who decides.]
+
+| Test | Depends on | Decided by |
+|------|-----------|------------|
+| [test name] | C1 | [person] |
+
+[If none: "No held-out tests. Every test rests on a decided choice."]
+
+## Open questions
+
+[Questions for specific reviewers, not generic "reviewer".
+Each explains the tradeoff and offers a recommended answer.]
+
+| Question | For | Blocks | Recommendation |
+|----------|-----|--------|----------------|
+| [question] | [person] | [yes/no] | [recommendation] |
+```
+
+**PR title:** A behavioral assertion, not a code-change description.
+- Good: "a Microsoft user's portal address follows the email Microsoft verifies for them"
+- Bad: "fix(api): add email sync to SSO exchange"
+
+**Omit empty sections.** If there are no held-out tests, no deployment impact, no pre-existing fixes, leave those sections out entirely rather than writing "None."
+
+### 6. Exit
+
+Fixed branch with:
+- Commit-per-finding audit trail (each finding traceable to its fix and test commits)
+- Mutation testing results (or skip justification)
+- Positive control results (or skip justification)
+- PR body in the template above
+
+**Always suggest `/ship` next.** The self-review is the quality gate; `/ship` is the delivery gate. Don't skip it.
 
 ## Auto-trigger
 
@@ -65,25 +193,19 @@ Soft prerequisite: `build` or `/tdd` (implementation must be done).
 ## Hard rules
 
 - Never merge, force-push, or close PRs. This skill reviews and fixes, then hands to `/ship`.
-- Each finding fix is its own commit with a descriptive message naming the finding ID.
-- Mutation testing is mandatory for critical findings, recommended for major, skip for minor.
-- The positive control (new tests against merge base) must pass for every critical fix.
-- Open questions are routed to specific reviewers by domain ownership, not dumped generically.
-- PR title is a behavioral assertion, not a code-change description.
-- Decisions are labeled (C1, C2...) and marked "overrulable by [person]" when the reviewer has domain authority.
+- Each finding fix is its own commit followed by a test commit. The commit message is a behavioral predicate.
+- Mutation testing is mandatory for critical findings, recommended for major, skip for minor/doc-only.
+- The positive control runs per fix commit, not just the final head.
+- Open questions are routed to specific people by domain ownership, not dumped generically.
+- Decisions are labeled (C1, C2...) and marked "overrulable by [person]" with domain authority.
 - Held-out test registrations: when a test depends on an overrulable decision, write the test but don't register it until the decision is confirmed.
+- The PR body follows the template in Phase 5. Empty sections are omitted, not stubbed.
 
 ## Model
 
-Opus reviewer for the stand-in review.
+Opus reviewer for the stand-in review and tidy read.
 Sonnet executor for the fix loop.
 Tech-lead (opus) for context gathering.
-
-## Exit
-
-Fixed branch with commit-per-finding audit trail, mutation testing results, and a PR body in Niles format.
-
-**Always suggest `/ship` next.** The self-review is the quality gate; `/ship` is the delivery gate. Don't skip it.
 
 ## Mode reference
 

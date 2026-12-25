@@ -70,11 +70,11 @@ cat >&2 <<'MSG'
 
 --- self-review reminder ---
 You just pushed a feature branch. Run /self-review to:
-  1. Fork a tech-lead for context gathering
-  2. Run /code-review high
-  3. Fix each finding in its own commit
-  4. Run mutation testing on critical fixes
-  5. Generate a PR body with labeled decisions
+  1. Gather: fork tech-lead for context brief
+  2. Review: /code-review high + tidy read
+  3. Harden: fix-then-test commit pairs per finding
+  4. Verify: mutation testing + positive control
+  5. Draft: PR body with decisions, gates, mutants
 Then /ship to deliver.
 ---
 

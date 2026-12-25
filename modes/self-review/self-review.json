@@ -1,7 +1,7 @@
 {
   "$schema": "../mode.schema.json",
   "mode": "self-review",
-  "purpose": "Stand-in review with commit-per-finding fixes, mutation testing, and behavioral PR body. Auto-triggers after /tdd and ultracode.",
+  "purpose": "Stand-in review with fix-then-test commit pairs, mutation testing, positive control, and behavioral PR body. Auto-triggers after /tdd and ultracode.",
   "model": "opus",
   "agent_type": "reviewer",
   "invocable": "dispatch",
@@ -12,31 +12,26 @@
   },
   "on_entry": {
     "create_tasks": [
-      "Fork tech-lead for context gathering (diff, Linear issue, CLAUDE.md, trust boundaries)",
-      "Run /code-review high with context brief",
-      "Fix each finding in its own commit with regression test",
-      "Run mutation testing on critical/major fixes",
-      "Run positive control (new tests against merge base)",
-      "Generate PR body in Niles format (behavioral title, labeled decisions, gates table)",
-      "Suggest /ship"
+      "Phase 1 Gather: fork tech-lead for context brief (diff, Linear issue, CLAUDE.md, trust boundaries, deployment impact)",
+      "Phase 2 Review: run /code-review high with context brief, then tidy-read the full diff yourself",
+      "Phase 3 Harden: fix each finding as a fix-then-test commit pair (critical first, minors batched)",
+      "Phase 4 Verify: mutation testing on critical/major fixes, positive control per fix commit against merge base",
+      "Phase 5 Draft: generate PR body from template (summary, deployment impact, decisions, findings, gates, mutants, held-out tests)",
+      "Phase 6 Exit: suggest /ship"
     ]
   },
   "requires": [],
   "soft_requires": ["build"],
   "brief_loading": "core + domain. Tech-lead fork loads full context independently.",
   "constraints": [
-    "Each finding fix is its own atomic commit. The commit message follows the pattern: 'fix: [F-N] one-line description of what was wrong'. Minor findings may be batched into one commit.",
-    "Mutation testing is mandatory for critical findings, recommended for major, skip for minor. Each mutant is a hand-written behavioral change that should break a test. Report kill count vs total.",
-    "The positive control runs new tests against the merge base (git stash, checkout base, run tests, verify they fail, return). This proves the tests catch the original bug, not just the current code shape.",
-    "PR titles are behavioral assertions: 'the fleet report values a vessel as its vessel page does' not 'fix(web): update fleet report valuation logic'. The title is the falsifiable predicate the PR must prove.",
-    "Decisions are labeled sequentially (C1, C2, D1, D2) and tagged with the reviewer who can overrule them: 'C1 (overrulable by Wilson)'. Route infrastructure decisions to Wilson, UX to Max, engine to Niles.",
-    "Held-out test registrations: when a test depends on a decision labeled overrulable, write the test and verify it passes, but do not add it to test-registry.json. Note in the PR body which tests are held out and which decision they depend on.",
-    "The gates table lists every CI suite with exact pass counts at a named commit hash. Format: '| Suite | Tests | Commit |'.",
-    "Open questions are addressed to specific people by domain, not generic 'reviewer'. Each question explains the tradeoff and offers a recommended answer.",
     "Never merge, force-push, close PRs, or modify the base branch. Self-review fixes and suggests; /ship delivers.",
-    "When spawning the tech-lead fork for context gathering, include: the full diff stat, the Linear issue body, every CLAUDE.md in directories the diff touches, and the base branch's recent commit log (5 commits).",
-    "If the code-review produces zero findings, skip the fix loop but still run the positive control and generate the PR body. Zero findings is a valid outcome, not an error.",
-    "Always end by suggesting /ship. Print: 'Self-review complete. Run /ship to push and open the PR.' This is the last line of output, every time."
+    "Each finding fix is a commit pair: a fix commit followed by a test commit. The test commit kills a mutant the fix introduced. Minor findings are batched.",
+    "PR titles are behavioral assertions, not code-change descriptions. The title is the falsifiable predicate the PR proves.",
+    "Decisions are labeled (C1, C2) and tagged with the reviewer who can overrule them by domain authority.",
+    "Held-out tests depend on overrulable decisions: written and verified, but not registered until the decision is confirmed.",
+    "The PR body follows the template in SKILL.md Phase 5. Empty sections are omitted, not stubbed with 'None'.",
+    "The tidy read (Phase 2 pass 2) is a manual read of the full diff after the automated review. It catches what automated reviews miss: naming drift, trust boundary crossings, edge cases.",
+    "The positive control runs new tests against each fix commit's parent individually, not just the final head."
   ],
   "hooks": {
     "install": {
@@ -54,5 +49,5 @@
     }
   },
   "suggests_next": ["ship"],
-  "output": "Fixed branch with commit-per-finding audit trail, mutation testing results, PR body in Niles format. Suggests /ship."
+  "output": "Fixed branch with fix-then-test commit pairs, mutation testing results, positive control results, PR body from template. Suggests /ship."
 }

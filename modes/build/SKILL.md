@@ -50,7 +50,7 @@ Use `/get-it-done` to activate monolithic override for complex, multi-session bu
 ## Exit
 
 Committed code with passing tests, updated Linear issue status.
-**Run `/self-review` next** - it auto-triggers after `/tdd`, forks a tech-lead for context, runs the stand-in review, fixes findings commit-per-finding, and suggests `/ship`.
+**Run `/self-review` next** - it auto-triggers after `/tdd`: gathers context, runs a two-pass review, hardens each finding as a fix-then-test pair, verifies with mutation testing and positive control, then drafts a PR body and suggests `/ship`.
 
 If `/self-review` doesn't auto-trigger (e.g. no hook installed), run it manually or fall back to `/code-review` then `/ship`.
 
