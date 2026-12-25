@@ -50,7 +50,9 @@ Use `/get-it-done` to activate monolithic override for complex, multi-session bu
 ## Exit
 
 Committed code with passing tests, updated Linear issue status.
-Run `/code-review` for a critic pass, then `/ship` to push.
+**Run `/self-review` next** - it auto-triggers after `/tdd`, forks a tech-lead for context, runs the stand-in review, fixes findings commit-per-finding, and suggests `/ship`.
+
+If `/self-review` doesn't auto-trigger (e.g. no hook installed), run it manually or fall back to `/code-review` then `/ship`.
 
 ## Mode reference
 

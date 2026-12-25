@@ -23,7 +23,7 @@ Hard prerequisite: `build` (code must be built and tested)
 
 ## Soft requires
 
-`review` (critic pass recommended but not blocking)
+`self-review` or `review` (stand-in review with commit-per-finding is preferred; plain critic pass is acceptable)
 
 ## Hard rules
 

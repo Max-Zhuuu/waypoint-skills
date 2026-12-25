@@ -37,7 +37,7 @@ Opus reviewer.
 ## Exit
 
 Findings note with fix/skip/escalate routing per finding.
-Run `/ship` when findings are resolved.
+**Run `/ship` when findings are resolved.** Don't skip `/ship` - it commits, pushes, opens the PR, watches CI, and updates Linear. The review is the quality gate; `/ship` is the delivery gate.
 
 ## Mode reference
 

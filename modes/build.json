@@ -76,6 +76,6 @@
     "modes/references/tenacity-protocol.md",
     "modes/references/dispatch-protocol.md"
   ],
-  "suggests_next": ["review"],
+  "suggests_next": ["self-review"],
   "output": "Committed code with passing tests, updated Linear issue status"
 }
