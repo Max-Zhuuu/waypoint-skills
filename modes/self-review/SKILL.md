@@ -96,8 +96,14 @@ If nothing: "No deployment impact. No migration, no new config, no manual step."
 Each is a checkbox the reviewer checks to approve.
 Each has: the question, options, and a recommendation.
 
-Domain routing: infrastructure/ops to Wilson, UX/frontend to Max, engine/valuation to Niles,
-API/auth/tenancy to Wilson, architecture/test strategy to Niles.
+Domain routing:
+- UX, copy, frontend visuals: Max
+- API, auth, tenancy: Wilson or Niles
+- Engine, valuation: Niles
+- Architecture, test strategy: Niles
+- Ops, deploy, infra: Wilson or Niles
+
+Backend changes (apps/api, packages/db, apps/gateway) always request Niles as reviewer.
 
 IMPORTANT: if the PR author owns the domain, the decision is DECIDED, not a question.
 Only decisions outside the author's domain appear here. A PR by Max about UX copy has
