@@ -27,7 +27,7 @@
     "Never merge, force-push, close PRs, or modify the base branch. Self-review fixes and suggests; /ship delivers.",
     "Each finding fix is a commit pair: a fix commit followed by a test commit. The test commit kills a mutant the fix introduced. Minor findings are batched.",
     "PR titles are behavioral assertions, not code-change descriptions. The title is the falsifiable predicate the PR proves.",
-    "Decisions are labeled (C1, C2) and tagged with the reviewer who can overrule them by domain authority.",
+    "Decisions are labeled (C1, C2). Decisions in the author's own domain are stated as facts (no overrulable tag). Decisions outside the author's domain are tagged 'overrulable by [person]'. Never route a decision back to the PR author.",
     "Held-out tests depend on overrulable decisions: written and verified, but not registered until the decision is confirmed.",
     "The PR body follows the template in SKILL.md Phase 5. Empty sections are omitted, not stubbed with 'None'.",
     "The tidy read (Phase 2 pass 2) is a manual read of the full diff after the automated review. It catches what automated reviews miss: naming drift, trust boundary crossings, edge cases.",

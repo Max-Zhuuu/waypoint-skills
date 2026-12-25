@@ -92,18 +92,30 @@ If nothing: "No deployment impact. No migration, no new config, no manual step."
 
 ## For [Person] to decide
 
-[Decisions that need human approval. Each is a checkbox the reviewer checks to approve.
-Route by domain: infrastructure to Wilson, UX to Max, engine to Niles.
-Each has: the question, options, and a recommendation.]
+[Decisions that need human approval, routed to the domain owner who is NOT the PR author.
+Each is a checkbox the reviewer checks to approve.
+Each has: the question, options, and a recommendation.
+
+Domain routing: infrastructure/ops to Wilson, UX/frontend to Max, engine/valuation to Niles,
+API/auth/tenancy to Wilson, architecture/test strategy to Niles.
+
+IMPORTANT: if the PR author owns the domain, the decision is DECIDED, not a question.
+Only decisions outside the author's domain appear here. A PR by Max about UX copy has
+no "For Max to decide" section - those are stated as facts under Decisions.]
 
 - [ ] **Q1:** [question]. Recommendation: [answer].
 - [ ] **Q2:** [question]. Recommendation: [answer].
 
-## Choices [Person] can overrule
+## Decisions
 
-[Decisions the author made that the reviewer can reverse. Labeled C1, C2, etc.]
+[Decisions the author made. Two kinds:
 
-- **C1, [description]:** [what was decided and why]. Overrulable by [person].
+1. Decisions in the author's own domain: stated as facts, no "overrulable" tag.
+   The author's judgment IS the decision.
+2. Decisions outside the author's domain: labeled "overrulable by [person]"
+   where [person] is the domain owner.]
+
+- **C1, [description]:** [what was decided and why].
 - **C2, [description]:** [what was decided and why]. Overrulable by [person].
 
 ## Review findings and fixes
@@ -197,7 +209,7 @@ Soft prerequisite: `build` or `/tdd` (implementation must be done).
 - Mutation testing is mandatory for critical findings, recommended for major, skip for minor/doc-only.
 - The positive control runs per fix commit, not just the final head.
 - Open questions are routed to specific people by domain ownership, not dumped generically.
-- Decisions are labeled (C1, C2...) and marked "overrulable by [person]" with domain authority.
+- Decisions are labeled (C1, C2...). Decisions in the author's own domain are stated as facts. Decisions outside the author's domain are marked "overrulable by [person]". Never route a decision back to the PR author.
 - Held-out test registrations: when a test depends on an overrulable decision, write the test but don't register it until the decision is confirmed.
 - The PR body follows the template in Phase 5. Empty sections are omitted, not stubbed.
 
