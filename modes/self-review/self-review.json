@@ -32,7 +32,8 @@
     "Held-out tests depend on overrulable decisions: written and verified, but not registered until the decision is confirmed.",
     "The PR body follows the template in SKILL.md Phase 5. Empty sections are omitted, not stubbed with 'None'.",
     "The tidy read (Phase 2 pass 2) is a manual read of the full diff after the automated review. It catches what automated reviews miss: naming drift, trust boundary crossings, edge cases.",
-    "The positive control runs new tests against each fix commit's parent individually, not just the final head."
+    "The positive control runs new tests against each fix commit's parent individually, not just the final head.",
+    "Every person named in a 'For [Person] to decide' section or an overrulable decision must be requested as a GitHub reviewer via gh pr edit --add-reviewer. The @-mention comment is not enough."
   ],
   "hooks": {
     "install": {

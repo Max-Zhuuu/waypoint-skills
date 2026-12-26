@@ -99,6 +99,12 @@ Answers to the follow-up review above, one per finding:
 Nothing else holds the PR.
 ```
 
+**Enforce reviewer assignment.**
+After posting a reviewer tag, run `gh pr edit {PR#} --add-reviewer {login}` for every
+person tagged. A PR that routes decisions to someone without requesting their review
+on GitHub is invisible to that person. If the reviewer is already assigned, the command
+is a no-op.
+
 ### 4. Update (PR body maintenance)
 
 If the follow-up review found stale claims in the PR body, update them.
@@ -173,6 +179,7 @@ Cross-PR update:
 - Never route a question back to the PR author.
 - Gate counts must be verified by actually running the suites, not estimated.
 - Cross-PR claims are checked by reading the other PR's state, not assumed.
+- Every person tagged in a reviewer comment must be requested as a GitHub reviewer via `gh pr edit --add-reviewer`. The @-mention is not enough.
 
 ## Model
 

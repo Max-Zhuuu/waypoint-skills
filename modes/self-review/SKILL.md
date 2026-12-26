@@ -233,6 +233,15 @@ Domain routing for the tag (same as Phase 5):
 
 Backend changes (apps/api, packages/db, apps/gateway) always tag Niles.
 
+**Enforce reviewer assignment on GitHub.**
+After posting the reviewer tag comment, run `gh pr edit {PR#} --add-reviewer {login}`
+for every person tagged in a "For [Person] to decide" section or an overrulable decision.
+The auto-reviewer hook only covers backend file detection; this step covers all domain routing.
+If nobody outside the author's domain is involved, no reviewer is added.
+
+This is not optional. A PR that routes decisions to someone without requesting their review
+on GitHub is invisible to that person.
+
 ### 7. Exit
 
 Fixed branch with:
@@ -268,6 +277,7 @@ Soft prerequisite: `build` or `/tdd` (implementation must be done).
 - Decisions are labeled (C1, C2...). Decisions in the author's own domain are stated as facts. Decisions outside the author's domain are marked "overrulable by [person]". Never route a decision back to the PR author.
 - Held-out test registrations: when a test depends on an overrulable decision, write the test but don't register it until the decision is confirmed.
 - The PR body follows the template in Phase 5. Empty sections are omitted, not stubbed.
+- Every person named in "For [Person] to decide" or an overrulable decision must be requested as a GitHub reviewer via `gh pr edit --add-reviewer`. The comment @-mention is not enough.
 
 ## Model
 
