@@ -90,28 +90,6 @@ The PR body is the artifact the reviewer reads. Build it from a template, fillin
 [What ops must do before or after merge. What happens if they don't. What to verify.
 If nothing: "No deployment impact. No migration, no new config, no manual step."]
 
-## For [Person] to decide
-
-[Decisions that need human approval, routed to the domain owner who is NOT the PR author.
-Each is a checkbox the reviewer checks to approve.
-Each has: the question, options, and a recommendation.
-
-Domain routing:
-- UX, copy, frontend visuals: Max
-- API, auth, tenancy: Wilson or Niles
-- Engine, valuation: Niles
-- Architecture, test strategy: Niles
-- Ops, deploy, infra: Wilson or Niles
-
-Backend changes (apps/api, packages/db, apps/gateway) always request Niles as reviewer.
-
-IMPORTANT: if the PR author owns the domain, the decision is DECIDED, not a question.
-Only decisions outside the author's domain appear here. A PR by Max about UX copy has
-no "For Max to decide" section - those are stated as facts under Decisions.]
-
-- [ ] **Q1:** [question]. Recommendation: [answer].
-- [ ] **Q2:** [question]. Recommendation: [answer].
-
 ## Decisions
 
 [Decisions the author made. Two kinds:
@@ -169,14 +147,27 @@ Each names the test, the decision it depends on, and who decides.]
 
 [If none: "No held-out tests. Every test rests on a decided choice."]
 
-## Open questions
+## For [Person] to decide
 
-[Questions for specific reviewers, not generic "reviewer".
-Each explains the tradeoff and offers a recommended answer.]
+[Decisions that need human approval, routed to the domain owner who is NOT the PR author.
+Each is a checkbox the reviewer checks to approve.
+Each has: the question, options, and a recommendation.
 
-| Question | For | Blocks | Recommendation |
-|----------|-----|--------|----------------|
-| [question] | [person] | [yes/no] | [recommendation] |
+Domain routing:
+- UX, copy, frontend visuals: Max
+- API, auth, tenancy: Wilson or Niles
+- Engine, valuation: Niles
+- Architecture, test strategy: Niles
+- Ops, deploy, infra: Wilson or Niles
+
+Backend changes (apps/api, packages/db, apps/gateway) always request Niles as reviewer.
+
+IMPORTANT: if the PR author owns the domain, the decision is DECIDED, not a question.
+Only decisions outside the author's domain appear here. A PR by Max about UX copy has
+no "For Max to decide" section - those are stated as facts under Decisions.]
+
+- [ ] **Q1:** [question]. Recommendation: [answer].
+- [ ] **Q2:** [question]. Recommendation: [answer].
 ```
 
 **PR title:** A behavioral assertion, not a code-change description.
