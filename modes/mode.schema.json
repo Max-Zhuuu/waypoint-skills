@@ -166,6 +166,35 @@
       "type": "string",
       "description": "Named override profile from overrides/*.json that modifies tenacity budget, rotation policy, model routing, and compaction-survival behavior for this mode invocation."
     },
+    "auto_trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "after_modes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Mode names after which this mode auto-triggers."
+        },
+        "after_ultracode": {
+          "type": "boolean",
+          "description": "Whether this mode auto-triggers after ultracode workflows."
+        },
+        "hook": {
+          "type": "string",
+          "description": "Path to the hook script that triggers this mode."
+        }
+      },
+      "description": "Conditions under which this mode is automatically invoked."
+    },
+    "triggered_by": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Mode names that can trigger this mode (e.g. self-review, scout, audit)."
+    },
+    "hooks": {
+      "type": "object",
+      "description": "Hook installation entries for settings.json."
+    },
     "on_entry": {
       "type": "object",
       "additionalProperties": false,
@@ -174,6 +203,10 @@
           "type": "array",
           "items": { "type": "string" },
           "description": "Labels that must be present on the issue before this mode runs. Missing labels trigger prerequisite mode or user confirmation."
+        },
+        "pre_flight": {
+          "type": "string",
+          "description": "Path to a gate script that must pass before this mode proceeds. Exit 0 = pass, exit 1 = block."
         },
         "create_tasks": {
           "type": "array",

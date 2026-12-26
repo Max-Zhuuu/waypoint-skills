@@ -55,11 +55,14 @@ for skill_dir in "$REPO_ROOT"/modes/*/; do
     continue
   fi
   json_file="$REPO_ROOT/modes/$dirname.json"
-  if [[ ! -f "$json_file" ]]; then
-    echo "FAIL: modes/$dirname/ has SKILL.md but no modes/$dirname.json"
-    ERRORS=$((ERRORS + 1))
+  nested_json="$REPO_ROOT/modes/$dirname/$dirname.json"
+  if [[ -f "$json_file" ]]; then
+    echo "OK: $dirname (top-level)"
+  elif [[ -f "$nested_json" ]]; then
+    echo "OK: $dirname (nested)"
   else
-    echo "OK: $dirname"
+    echo "FAIL: modes/$dirname/ has SKILL.md but no modes/$dirname.json or modes/$dirname/$dirname.json"
+    ERRORS=$((ERRORS + 1))
   fi
 done
 

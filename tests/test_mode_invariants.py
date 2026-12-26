@@ -42,14 +42,18 @@ def soft_invariant(fn):
 
 
 def load_modes(repo):
-    """Load all mode definitions from modes/*.json."""
+    """Load all mode definitions from modes/**/*.json."""
     modes = {}
     modes_dir = repo / "modes"
-    for mode_json in sorted(modes_dir.glob("*.json")):
+    for mode_json in sorted(modes_dir.rglob("*.json")):
         if "schema" in mode_json.name:
+            continue
+        if mode_json.parent.name in ("overrides", "references", "hooks"):
             continue
         with open(mode_json, encoding="utf-8") as f:
             data = json.load(f)
+        if "mode" not in data:
+            continue
         data["_path"] = str(mode_json)
         modes[data["mode"]] = data
     return modes
