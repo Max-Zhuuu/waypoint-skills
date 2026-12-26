@@ -17,7 +17,8 @@
       "Phase 3 Harden: fix each finding as a fix-then-test commit pair (critical first, minors batched)",
       "Phase 4 Verify: mutation testing on critical/major fixes, positive control per fix commit against merge base",
       "Phase 5 Draft: generate PR body from template (summary, deployment impact, decisions, findings, gates, mutants, held-out tests)",
-      "Phase 6 Exit: suggest /ship"
+      "Phase 6 Post: post stand-in review comment, answers comment, reviewer tag comment on the PR",
+      "Phase 7 Exit: suggest /ship, note /followup handles re-reviews"
     ]
   },
   "requires": [],

@@ -75,7 +75,8 @@ You just pushed a feature branch. Run /self-review to:
   3. Harden: fix-then-test commit pairs per finding
   4. Verify: mutation testing + positive control
   5. Draft: PR body with decisions, gates, mutants
-Then /ship to deliver.
+  6. Post: stand-in review + answers + reviewer tag comments
+Then /ship to deliver. /followup handles re-reviews after.
 ---
 
 MSG

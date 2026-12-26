@@ -44,6 +44,8 @@ Sonnet executor.
 PR URL, CI status, Linear issue link.
 If using `/get-it-done`, ship also polls for Greptile/Cursor/human review.
 
+If changes are pushed after `/ship` (e.g. reviewer-requested fixes), `/followup` auto-triggers to re-review the delta and post updated comments on the PR.
+
 ## Mode reference
 
 Full mode definition: [ship.json](../ship.json)

@@ -54,6 +54,8 @@ Committed code with passing tests, updated Linear issue status.
 
 If `/self-review` doesn't auto-trigger (e.g. no hook installed), run it manually or fall back to `/code-review` then `/ship`.
 
+If changes are pushed after the initial review, `/followup` handles the re-review cycle: delta review, follow-up comments, and PR body maintenance.
+
 ## Mode reference
 
 Full mode definition: [build.json](../build.json)

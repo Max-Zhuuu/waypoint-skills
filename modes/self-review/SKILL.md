@@ -185,15 +185,65 @@ Each explains the tradeoff and offers a recommended answer.]
 
 **Omit empty sections.** If there are no held-out tests, no deployment impact, no pre-existing fixes, leave those sections out entirely rather than writing "None."
 
-### 6. Exit
+### 6. Post (PR comments)
+
+After the PR body is written, post three structured comments on the PR.
+These form the trail that `/followup` builds on.
+
+**Comment 1: Stand-in review.**
+
+```markdown
+Stand-in review by a Claude agent, on head `[commit]` in its own copy.
+
+[Summary: N findings, or "No findings."]
+
+1. **[Severity]: [description].** (`[file]:[line]`)
+   - [What it checked, how the finding was verified.]
+   - [Mutant or reproduction that confirms it.]
+
+[What it checked / Not checked sections if relevant.]
+```
+
+**Comment 2: Answers** (only if there were findings).
+
+```markdown
+Answers to the stand-in review above, one per finding:
+
+1. **Fixed in [commit].** [What the fix does. What the new test proves.]
+2. **Fixed in [commit].** [Same format.]
+3. **For [person].** [Why escalated, recommendation.]
+```
+
+**Comment 3: Reviewer tag.**
+
+```markdown
+@[reviewer] this one is yours[: scope summary]. [N] boxes in the body under
+"For [Person] to decide": [list the decisions briefly]. [What holds / nothing holds.]
+The choices you can overrule, C1 to C[N], are in the body.
+```
+
+If multiple reviewers own different parts, post one tag comment per reviewer.
+
+Domain routing for the tag (same as Phase 5):
+- UX, copy, frontend visuals: Max
+- API, auth, tenancy: Wilson or Niles
+- Engine, valuation: Niles
+- Architecture, test strategy: Niles
+- Ops, deploy, infra: Wilson or Niles
+
+Backend changes (apps/api, packages/db, apps/gateway) always tag Niles.
+
+### 7. Exit
 
 Fixed branch with:
 - Commit-per-finding audit trail (each finding traceable to its fix and test commits)
 - Mutation testing results (or skip justification)
 - Positive control results (or skip justification)
 - PR body in the template above
+- Three structured comments posted on the PR (stand-in review, answers, reviewer tag)
 
 **Always suggest `/ship` next.** The self-review is the quality gate; `/ship` is the delivery gate. Don't skip it.
+**If changes are pushed after `/ship`**, `/followup` picks up the re-review cycle automatically.
 
 ## Auto-trigger
 

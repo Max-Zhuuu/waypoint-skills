@@ -1,0 +1,52 @@
+{
+  "$schema": "../mode.schema.json",
+  "mode": "followup",
+  "purpose": "Re-review a PR after new commits, reviewer comments, or cross-PR dependency changes. Posts structured follow-up comments and keeps the PR body current.",
+  "model": "opus",
+  "agent_type": "reviewer",
+  "invocable": "dispatch",
+  "auto_trigger": {
+    "after_modes": [],
+    "after_ultracode": false,
+    "hook": "hooks/post-push-rereview.sh"
+  },
+  "on_entry": {
+    "create_tasks": [
+      "Phase 1 Delta: find last reviewed commit, compute delta diff, collect reviewer comments",
+      "Phase 2 Re-review: review the delta (inline for <200 lines, /code-review high for >=200), check gates, check cross-PR deps",
+      "Phase 3 Comment: post follow-up review comment, answers if fixes made, reviewer tag if new decisions",
+      "Phase 4 Update: patch stale claims in PR body (gates, cross-PR refs, decision status)",
+      "Phase 5 Exit: summarize state, suggest next step"
+    ]
+  },
+  "requires": ["self-review"],
+  "soft_requires": [],
+  "brief_loading": "core + domain. Reads PR comments for context independently.",
+  "constraints": [
+    "Never merge, force-push, close PRs, or modify the base branch. Followup reviews and posts comments.",
+    "Each comment is a new comment, never an edit of a previous one. The trail is append-only.",
+    "The reviewer tag @-mentions the right person by domain. Backend changes always tag Niles.",
+    "Never route a question back to the PR author.",
+    "Gate counts are verified by running suites, never estimated or carried from the previous review.",
+    "Cross-PR claims are checked by reading the other PR's current state via gh.",
+    "Follow-up comments reference the last reviewed commit and the new head, so the delta is traceable.",
+    "The PR body is patched, not rewritten. Only stale sections are updated."
+  ],
+  "hooks": {
+    "install": {
+      "settings_path": ".claude/settings.json",
+      "entries": [
+        {
+          "event": "PostToolUse",
+          "matcher": "Bash",
+          "hook": {
+            "type": "command",
+            "command": "hooks/post-push-rereview.sh"
+          }
+        }
+      ]
+    }
+  },
+  "suggests_next": ["ship"],
+  "output": "Follow-up review comments posted on the PR, PR body updated with current gates and dependency state. Suggests /ship if clean."
+}
