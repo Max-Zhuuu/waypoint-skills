@@ -10,11 +10,15 @@ def main():
 
     modes_dir = repo / "modes"
     modes = {}
-    for mode_json in sorted(modes_dir.glob("*.json")):
+    for mode_json in sorted(modes_dir.rglob("*.json")):
         if "schema" in mode_json.name:
+            continue
+        if mode_json.parent.name in ("overrides", "references"):
             continue
         with open(mode_json, encoding="utf-8") as f:
             data = json.load(f)
+        if "mode" not in data:
+            continue
         modes[data["mode"]] = data
 
     print(f"Found {len(modes)} modes")
