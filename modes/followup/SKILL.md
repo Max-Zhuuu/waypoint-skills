@@ -11,7 +11,10 @@ Posts structured comments on the PR (stand-in review, answers, reviewer tag, fol
 /followup --check                   # check if re-review is needed, don't run
 ```
 
-Normally you don't invoke this directly - it triggers via a PostToolUse hook when you push to a branch that already has a reviewed PR.
+Triggers three ways:
+1. **Push hook**: automatically on `git push` to a branch with a reviewed PR.
+2. **Scout/audit routing**: when `/scout` or `/audit` finds a stale PR, they output `/followup {PR#}`.
+3. **Manual**: invoke directly when you know a PR needs re-review.
 
 ## Phases
 

@@ -44,10 +44,41 @@ Runs sonnet-tier agents in parallel to extract project shape, API shapes, Paper 
 
 Sonnet executor. Parallel sub-agents for different brief sections.
 
+## PR and Linear staleness routing
+
+When scouting issues or triaging, detect stale PRs and issues that need followup:
+
+**Stale PR detection.** For each open PR linked to a scouted Linear issue:
+- Read the PR's comments. If the last review comment is older than the latest commit, the PR needs a re-review.
+- If a reviewer left unaddressed questions (no answer comment after a reviewer tag), flag it.
+- If a cross-PR dependency landed since the last review, flag it.
+- If gate counts in the body don't match the current test suite, flag it.
+
+**Stale Linear issue detection.** For each In Progress or In Review issue:
+- If it has a linked PR that's been open > 5 days with no review activity, flag it.
+- If it has no linked PR but has been In Progress > 7 days, flag it.
+- If it was moved to Done but the linked PR is still open (not merged), flag the mismatch.
+
+**Routing.** For each stale item found:
+- Add it to the exit output with a concrete `/followup {PR#}` command.
+- Group by urgency: unaddressed reviewer questions first, then stale reviews, then stale issues.
+
+Format in exit output:
+```
+## Followup needed
+
+| PR | Issue | Stale reason | Action |
+|----|-------|-------------|--------|
+| #718 | MAP-1235 | Reviewer question unanswered (3 days) | `/followup 718` |
+| #714 | MAP-1214 | Review predates HEAD by 4 commits | `/followup 714` |
+| - | MAP-1100 | In Progress 12 days, no PR | Needs triage |
+```
+
 ## Exit
 
 Updated brief/ files + brief-meta.json.
 Run `/audit` to check for context rot, `/triage` to prioritize work, or proceed to `/grill-me` or `/spec`.
+If stale PRs were found, run `/followup {PR#}` for each one.
 
 ## Mode reference
 

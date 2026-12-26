@@ -19,8 +19,9 @@
       "Phase 5 Exit: summarize state, suggest next step"
     ]
   },
-  "requires": ["self-review"],
-  "soft_requires": [],
+  "requires": [],
+  "soft_requires": ["self-review"],
+  "triggered_by": ["self-review", "scout", "audit"],
   "brief_loading": "core + domain. Reads PR comments for context independently.",
   "constraints": [
     "Never merge, force-push, close PRs, or modify the base branch. Followup reviews and posts comments.",
