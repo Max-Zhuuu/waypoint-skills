@@ -13,10 +13,10 @@
   "on_entry": {
     "create_tasks": [
       "Phase 1 Gather: fork tech-lead for context brief (diff, Linear issue, CLAUDE.md, trust boundaries, deployment impact)",
-      "Phase 2 Review: run /code-review high with context brief, then tidy-read the full diff yourself",
+      "Phase 2 Review: classify diff depth (review-depth-protocol.md), then deep or skim review + tidy read",
       "Phase 3 Harden: fix each finding as a fix-then-test commit pair (critical first, minors batched)",
-      "Phase 4 Verify: mutation testing on critical/major fixes, positive control per fix commit against merge base",
-      "Phase 5 Draft: generate PR body from template (summary, deployment impact, decisions, findings, gates, mutants, held-out tests)",
+      "Phase 4 Verify: named mutants (M1, M2...) on critical/major fixes, positive control per fix commit against merge base",
+      "Phase 5 Draft: generate PR body from template (summary, deployment impact, decisions, findings, gates, named mutant table, held-out tests)",
       "Phase 6 Post: post stand-in review comment, answers comment, reviewer tag comment on the PR",
       "Phase 7 Exit: suggest /ship, note /followup handles re-reviews"
     ]
@@ -32,6 +32,9 @@
     "Held-out tests depend on overrulable decisions: written and verified, but not registered until the decision is confirmed.",
     "The PR body follows the template in SKILL.md Phase 5. Empty sections are omitted, not stubbed with 'None'.",
     "The tidy read (Phase 2 pass 2) is a manual read of the full diff after the automated review. It catches what automated reviews miss: naming drift, trust boundary crossings, edge cases.",
+    "Phase 2 depth classification follows modes/references/review-depth-protocol.md. Trust-sensitive code gets a deep review (opus fork, 10-finding cap, named mutants required). Standard code gets a skim review (/code-review high).",
+    "Deep review: the reviewer agent gets raw diff and code, NEVER the author's conclusions. Brief it with the PR and the code independently.",
+    "Every mutant is named (M1, M2...) with a description of what it inverts, and listed in the PR body's Mutation testing table with the specific test name that kills it.",
     "The positive control runs new tests against each fix commit's parent individually, not just the final head.",
     "Every person named in a 'For [Person] to decide' section or an overrulable decision must be requested as a GitHub reviewer via gh pr edit --add-reviewer. The @-mention comment is not enough."
   ],

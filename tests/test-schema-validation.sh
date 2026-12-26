@@ -42,11 +42,18 @@ if [[ ! -f "$mode_schema" ]]; then
   exit 1
 fi
 
-for f in "$REPO_ROOT"/modes/*.json; do
+while IFS= read -r f; do
+  [[ -z "$f" ]] && continue
   basename="$(basename "$f")"
   [[ "$basename" == *schema* ]] && continue
+  # Skip overrides and references (handled separately or not modes)
+  case "$f" in
+    */overrides/*|*/references/*|*/hooks/*) continue ;;
+  esac
+  # Only validate files that have a "mode" key
+  python3 -c "import json,sys; d=json.load(open(sys.argv[1])); sys.exit(0 if 'mode' in d else 1)" "$f" 2>/dev/null || continue
   validate "$mode_schema" "$f"
-done
+done < <(find "$REPO_ROOT/modes" -name "*.json" -not -path "*/node_modules/*" | sort)
 
 # --- modes/overrides/*.json against override.schema.json ---
 override_schema="$REPO_ROOT/modes/overrides/override.schema.json"

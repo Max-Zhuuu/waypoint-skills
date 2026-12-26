@@ -26,9 +26,22 @@ The tech-lead fork:
 - Identifies deployment impact: config changes, migration needs, feature flags, ops steps
 - Produces a context brief under 500 words
 
-### 2. Review (two passes)
+### 2. Review (two passes, depth-gated)
 
-**Pass 1: Stand-in review.** Run `/code-review high` with the context brief.
+**Classify the diff** using the review depth protocol (`modes/references/review-depth-protocol.md`).
+Scan every changed file and check whether any touches trust-sensitive code (auth, SQL, secrets, boot guards, races, outbound network, billing).
+The classification determines depth for both passes.
+
+**Pass 1: Stand-in review.**
+
+*Deep review* (any trust-sensitive file in the diff):
+Fork a fresh opus reviewer agent with the raw diff and affected source files.
+Brief it with the code and the Linear issue, NOT your analysis or conclusions.
+Cap at 10 findings.
+Each finding needs a concrete failure scenario with inputs and expected-vs-actual.
+
+*Skim review* (standard code only):
+Run `/code-review high` with the context brief.
 Collect findings with severity (critical, major, minor) and routing (fix, escalate, for-[person]).
 
 **Pass 2: Tidy read.** After the stand-in review, read the diff yourself - the full diff, not just the files the review flagged.
@@ -60,9 +73,13 @@ This is not optional - the test commit exists to prove the fix works and to kill
 ### 4. Verify (mutation testing + positive control)
 
 **Mutation testing.** For each critical/major fix:
-- Write 1-2 behavioral mutants (flip the condition, remove the guard, change the boundary).
+- Write 1-3 targeted mutations of the changed source lines.
+- Each mutant has a **name** describing what it inverts
+  (e.g. "M1: xms_edov read as truthy", "M2: the compare made case-sensitive").
 - Run the test suite against each mutant.
 - Every mutant must be killed. A surviving mutant means step 3's test commit is incomplete - go back and harden.
+- List every mutant and what killed it (by specific test name) in the PR body's Mutation testing section.
+  See `modes/references/review-depth-protocol.md` for the table format.
 
 **Positive control.** For every fix commit:
 - Check out the merge base's source files (just the changed ones, via `git show <base>:<file>`).
@@ -129,7 +146,12 @@ Each explains why it's fixed here rather than in a separate PR.]
 
 [Summary: N mutants, N killed, 0 survived. Or "Skipped: [reason]".]
 
-[List notable mutants and what killed them.]
+| ID | Mutation | Killed by |
+|----|----------|-----------|
+| M1 | [what was inverted] | [specific test name that fails] |
+| M2 | [what was inverted] | [specific test name that fails] |
+
+[Skipped: [reason, if any mutants were not applicable]]
 
 ## Positive control
 

@@ -7,15 +7,16 @@
   "invocable": "dispatch",
   "on_entry": {
     "require_labels": ["in-review"],
+    "pre_flight": "hooks/pre-ship-review-check.sh",
     "create_tasks": [
+      "Pre-flight: run pre-ship-review-check.sh to verify review trail exists",
       "Verify all tests pass",
       "Push branch and open PR",
-      "Review the change",
       "Watch CI and handle failures"
     ]
   },
-  "requires": ["build"],
-  "soft_requires": ["review"],
+  "requires": ["build", "self-review"],
+  "soft_requires": [],
   "constraints": [
     "Never commit directly to main or beta; always use a feature branch and open a pull request into the target branch defined by the repo's merge policy.",
     "Branch naming follows the pattern {type}/{linear-id}-{slug} (e.g. feat/MAP-970-admin-team-mgmt); omit the Linear ID only when no issue exists.",

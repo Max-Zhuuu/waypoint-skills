@@ -19,7 +19,7 @@ Activates the `monolithic` tenacity override on build mode for complex, branch-s
 6. **Enters build mode** with the override active
 7. **After each green-refactor-commit**: updates session state file
 8. **On compaction**: auto-continues from last checkpoint without user input
-9. **On ship**: pushes PR, awaits review (Greptile/Cursor/human), re-enters build on critical/major findings
+9. **On ship**: runs pre-ship review gate, pushes PR, awaits review (stand-in agent/Greptile/human), re-enters build on critical/major findings
 
 ## Activation
 

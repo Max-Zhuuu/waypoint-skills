@@ -11,23 +11,33 @@ Commit, push, open PR, watch CI, and ensure the branch lands cleanly.
 
 ## What it does
 
-1. **Commits** staged changes with a conventional commit message
-2. **Pushes** to remote with upstream tracking
-3. **Opens PR** with summary, test plan, and Linear issue link
-4. **Watches CI** until green or failed
-5. **Updates Linear** issue status to "In Review"
+1. **Pre-flight gate** (runs `hooks/pre-ship-review-check.sh` on the PR):
+   - Verifies a "Stand-in review" or "Follow-up review" comment exists
+   - Verifies an "Answers" comment exists when findings were reported
+   - Verifies every person in "For [Person] to decide" is requested as a GitHub reviewer
+   - Verifies the PR body has a "Gates" section
+   - Warns if "Positive control" or "Mutation testing" sections are missing (non-doc PRs)
+   - **Blocks on any missing review trail artifact.** Run `/self-review` first.
+2. **Commits** staged changes with a conventional commit message
+3. **Pushes** to remote with upstream tracking
+4. **Opens PR** (if not already open) with summary, test plan, and Linear issue link
+5. **Watches CI** until green or failed
+6. **Updates Linear** issue status to "In Review"
 
 ## Requires
 
 Hard prerequisite: `build` (code must be built and tested)
 
-## Soft requires
+Hard prerequisite: `self-review` (the PR must have a review trail - stand-in review comment, answers, and reviewer tag).
+The pre-flight gate checks for this automatically.
+If the gate fails, run `/self-review` before retrying `/ship`.
 
-`self-review` or `review` (stand-in review with commit-per-finding is preferred; plain critic pass is acceptable)
+For a draft PR (`/ship --draft`), the pre-flight gate is skipped.
 
 ## Hard rules
 
 - Never force-push
+- The pre-flight gate must pass before shipping (unless `--draft`)
 - Every commit message must reference its Linear issue (e.g., MAP-123)
 - PR description must include what changed, test plan, and a `Linear: MAP-123` line
 - Refuse to open a PR without a Linear issue link - ask the user which issue it belongs to
